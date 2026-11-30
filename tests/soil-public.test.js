@@ -160,6 +160,7 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.match(html, /0%|\$\{Math\.round\(v\)\}%/);
   assert.doesNotMatch(html, /season-head/);
   assert.match(html, /syncSeasonHover/);
+  assert.match(html, /wanted\.t \? d\.t === wanted\.t : d\.date === wanted\.date/);
   assert.doesNotMatch(html, /displayDepth|d - 1/);
   assert.doesNotMatch(html, /depth-toggle|depthToggle|1&ndash;17&Prime;/);
   assert.doesNotMatch(read("netlify/functions/soil-public.js"), /displayDepth/);

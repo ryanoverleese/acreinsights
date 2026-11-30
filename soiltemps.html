@@ -744,10 +744,11 @@ function nearestHit(plot, clientX) {
 function syncSeasonHover(season, plot, event) {
   const hit = nearestHit(plot, event.clientX);
   if (!hit) { hideSeasonHover(); return; }
-  const date = JSON.parse(decodeURIComponent(hit.getAttribute('data-day'))).date;
+  const wanted = JSON.parse(decodeURIComponent(hit.getAttribute('data-day')));
+  const same = d => wanted.t ? d.t === wanted.t : d.date === wanted.date;
   season.querySelectorAll('.season-plot').forEach(p => {
     const local = [...p.querySelectorAll('rect.hit')].find(h => {
-      try { return JSON.parse(decodeURIComponent(h.getAttribute('data-day'))).date === date; } catch (err) { return false; }
+      try { return same(JSON.parse(decodeURIComponent(h.getAttribute('data-day')))); } catch (err) { return false; }
     });
     const hair = p.querySelector('.crosshair');
     const xx = local ? local.getAttribute('data-x') : hit.getAttribute('data-x');
