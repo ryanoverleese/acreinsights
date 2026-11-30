@@ -170,12 +170,12 @@ h3.panel-title { font-size:18px; line-height:1.2; color:#222; font-weight:600; f
 .panel .season-plot .chart-label { display:none; }
 .panel .season-plot .legend { grid-column:1 / -1; }
 .panel .season-frame { margin-top:6px; }
-table.depths-list { width:100%; table-layout:auto; border-collapse:collapse; }
-table.depths-list th,table.depths-list td { text-align:left; font-weight:400; font-synthesis:none; font-size:15px; color:#222; line-height:1.3; padding:7px 0; border:0; }
+table.depths-list { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+table.depths-list th,table.depths-list td { text-align:left; font-weight:400; font-synthesis:none; font-size:15px; color:#222; line-height:1.3; padding:7px 12px; border:0; width:33.33%; }
+table.depths-list th:first-child,table.depths-list td:first-child { padding-left:0; }
 table.depths-list thead th { color:var(--gray-2); padding-top:0; padding-bottom:10px; border-bottom:1px solid var(--line); }
 table.depths-list tbody tr + tr td { border-top:1px solid var(--gray-5); }
-table.depths-list .n { text-align:right; }
-table.depths-list td.n { width:30%; }
+table.depths-list td .d { display:inline-block; width:4ch; text-align:right; font-variant-numeric:tabular-nums; }
 @media(max-width:768px) {
   .panels { order:3; display:flex; flex-direction:column; gap:16px; margin-top:20px; }
   .panel .summary-now { border-bottom:0; }
@@ -183,6 +183,10 @@ table.depths-list td.n { width:30%; }
   .panel .stat { padding-top:6px; }
   table.depths-list thead { border-bottom:0; }
   table.depths-list tbody tr { border-bottom:0; }
+  table.depths-list th,table.depths-list td { text-align:left; padding:7px 12px; }
+  table.depths-list th:first-child,table.depths-list td:first-child { padding-left:0; }
+  table.depths-list th:last-child,table.depths-list td:last-child { padding-right:12px; }
+  table.depths-list th.n,table.depths-list td.n { text-align:left; }
   .panel { padding:18px 16px 20px; border-radius:10px; }
   .panel-now { order:1; } .panel-days { order:2; } .panel-water { order:3; } .panel-depths { order:4; }
   h3.panel-title { font-size:17px; margin-bottom:14px; }
@@ -340,7 +344,7 @@ function summary(site) {
       </section>`;
 }
 
-const WATER_DEPTHS = [2, 10, 30];
+const WATER_DEPTHS = [2, 6, 14, 30];
 const TEMP_DEPTHS = [2, 10, 30];
 const TEMP_COLORS = { 2: '#F08C5A', 10: '#D9480F', 30: '#8A2A06' };
 const colorForTemp = d => TEMP_COLORS[d] || '#D9480F';
@@ -679,7 +683,7 @@ function seasonChart(site) {
   if (!range || !water.length) return '';
   if (!water.length) return '';
   return `<div class="season-charts one">
-      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil water, season', yBot: 0, yTop: waterTopOf(water), height: 300 }) : ''}
+      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 300 }) : ''}
     </div>`;
 }
 
@@ -848,7 +852,7 @@ function blockGrid(site) {
 function siteCard(site, i) {
   const latest = site.latest || [];
   const rows = latest.map(r => `
-        <tr><td>${inchLabel(r.depth_in)}</td><td class="n">${isNum(r.temp_f) ? Math.round(r.temp_f) + '&deg;' : '&ndash;'}</td><td class="n">${pct(r.water_pct)}</td></tr>`).join('');
+        <tr><td><span class="d">${inchLabel(r.depth_in)}</span></td><td class="n">${isNum(r.temp_f) ? Math.round(r.temp_f) + '&deg;' : '&ndash;'}</td><td class="n">${pct(r.water_pct)}</td></tr>`).join('');
   const wideHeads = latest.map(r => `<th scope="col">${inchLabel(r.depth_in)}</th>`).join('');
   const wideTemp = latest.map(r => `<td>${isNum(r.temp_f) ? Math.round(r.temp_f) + '&deg;' : '&ndash;'}</td>`).join('');
   const wideWater = latest.map(r => `<td>${pct(r.water_pct)}</td>`).join('');
@@ -875,8 +879,8 @@ function siteCard(site, i) {
           <h3 class="panel-title">Temperature by day</h3>
           ${blockGrid(site)}
         </section>
-        <section class="panel panel-water" aria-label="Moisture">
-          <h3 class="panel-title">Moisture</h3>
+        <section class="panel panel-water" aria-label="Soil Moisture">
+          <h3 class="panel-title">Soil Moisture</h3>
           ${seasonBlock(site, i)}
         </section>
       </div>
