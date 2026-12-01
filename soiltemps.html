@@ -74,6 +74,13 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .season-plot svg { display:block; width:100%; overflow:visible; height:340px; }
 .legend { display:flex; flex-wrap:wrap; gap:6px 16px; list-style:none; font-size:13px; color:#666; font-weight:400; font-synthesis:none; justify-content:flex-end; }
 .legend i { display:inline-block; width:16px; height:2px; vertical-align:middle; margin-right:6px; }
+.season-y li i { display:inline-block; width:12px; height:2px; margin-right:6px; vertical-align:middle; }
+.season-plot.bands .season-frame { padding-left:64px; padding-right:72px; }
+.season-plot.bands .season-y { left:64px; }
+.season-plot.bands .season-x { left:64px; right:72px; }
+.season-plot.bands .band-now { position:absolute; right:72px; width:0; list-style:none; pointer-events:none; }
+.season-plot.bands .band-now li { position:absolute; left:10px; transform:translateY(-50%); font-size:13px; line-height:1; color:#222; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.season-plot.bands svg { height:400px; }
 .season-tip { position:absolute; pointer-events:none; display:none; background:#fff; border:1px solid var(--line); padding:8px 10px; font-size:13px; color:var(--gray-1); font-variant-numeric:tabular-nums; white-space:nowrap; z-index:2; }
 
 /* Daily block grid: one solid block per depth per day, newest on the right. */
@@ -153,6 +160,11 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .season-plot[data-kind="temp"] { order:1; }
   .season-plot[data-kind="water"] { order:2; }
   .season-plot svg { height:240px; }
+  .season-plot.bands svg { height:320px; }
+  .season-plot.bands .season-frame { padding-left:52px; padding-right:62px; }
+  .season-plot.bands .season-y { left:52px; }
+  .season-plot.bands .season-x { left:52px; right:62px; }
+  .season-plot.bands .band-now { right:62px; }
   .legend li { display:flex; align-items:center; min-height:44px; padding:8px 8px 8px 0; }
 }
 @media(max-width:760px) {
@@ -392,6 +404,7 @@ const YEAR_AXIS_DAYS = 30;
 const DAILY_AXIS_DAYS = 14;
 const AXIS_PAD_DAYS = 1;
 const fmtHour = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+const fmtDayShort = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });
 const fmtDayHour = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 function pointAt(pt) { return isNum(pt.at) ? pt.at : parseYmd(pt.date); }
@@ -511,7 +524,7 @@ function xAxisTimes(range, narrow, seriesList) {
   }
   const uniq = [];
   ticks.forEach(t => { if (!uniq.some(u => Math.abs(u - t) < 60 * 1000)) uniq.push(t); });
-  return uniq.map(t => ({ at: t, label: sameDay ? fmtHour.format(new Date(t)) : fmtDayHour.format(new Date(t)) }));
+  return uniq.map(t => ({ at: t, label: sameDay ? fmtHour.format(new Date(t)) : (narrow ? fmtDayShort.format(new Date(t)) : fmtDayHour.format(new Date(t))) }));
 }
 
 function placeXTicks(items, x, L, W, R, plotW) {
@@ -539,6 +552,54 @@ function placeXTicks(items, x, L, W, R, plotW) {
   });
 }
 
+function seriesExtent(points) {
+  let lo = Infinity, hi = -Infinity, n = 0;
+  points.forEach(pt => {
+    if (!isNum(pt.avg)) return;
+    if (pt.avg < lo) lo = pt.avg;
+    if (pt.avg > hi) hi = pt.avg;
+    n++;
+  });
+  if (!n) return null;
+  return { lo, hi, mid: (lo + hi) / 2, span: hi - lo };
+}
+
+function lastAvg(series) {
+  const pts = series.points || [];
+  for (let i = pts.length - 1; i >= 0; i--) if (isNum(pts[i].avg)) return pts[i].avg;
+  return null;
+}
+
+// Each depth is its own band. A line is centered on that depth's midpoint
+// and scaled to that depth's own range. The window is never tighter than
+// about a third of the widest range, and never tighter than 1.5 points,
+// so a quiet sensor is not stretched into a full-band swing.
+const BAND_FLOOR_SHARE = 0.34;
+const BAND_FLOOR_POINTS = 1.5;
+const BAND_REACH = 0.34;
+
+function moistureBands(seriesList, T, plotH) {
+  const n = Math.max(1, seriesList.length);
+  const bandH = plotH / n;
+  const stats = seriesList.map(s => seriesExtent(s.points));
+  let maxSpan = 0;
+  stats.forEach(s => { if (s && s.span > maxSpan) maxSpan = s.span; });
+  const floor = Math.max(BAND_FLOOR_POINTS, maxSpan * BAND_FLOOR_SHARE);
+  const windows = stats.map(s => {
+    const span = s ? s.span : 0;
+    const mid = s ? s.mid : 0;
+    return { lo: s ? s.lo : 0, hi: s ? s.hi : 0, mid, half: Math.max(span, floor) / 2, span };
+  });
+  const reach = bandH * BAND_REACH;
+  const y = (i, v) => {
+    const w = windows[i];
+    const midY = T + (i + 0.5) * bandH;
+    if (!w || !(w.half > 0)) return midY;
+    return midY - ((v - w.mid) / w.half) * reach;
+  };
+  return { n, bandH, floor, windows, y };
+}
+
 function oneSeasonPlot(seriesList, range, opts) {
   const { kind, unit, digits, title, yBot, yTop, height } = opts;
   const dates = (seriesList[0] && seriesList[0].points) || [];
@@ -548,6 +609,8 @@ function oneSeasonPlot(seriesList, range, opts) {
   const x = t => L + (W - L - R) * (t - t0) / Math.max(1, t1 - t0);
   const yFn = v => T + (H - T - B) * (1 - (v - yBot) / (yTop - yBot));
   const plotW = W - L - R, plotH = H - T - B;
+  const bands = kind === 'water' ? moistureBands(seriesList, T, plotH) : null;
+  const yFor = (i, v) => bands ? bands.y(i, v) : yFn(v);
   const narrow = window.matchMedia('(max-width:960px)').matches;
 
   let lastAt = t0;
@@ -560,14 +623,32 @@ function oneSeasonPlot(seriesList, range, opts) {
     }
   }
 
-  const ticks = [];
-  for (let v = yBot; v <= yTop + 1e-9; v += 10) ticks.push(v);
-  ticks.forEach(v => {
-    const yy = yFn(v).toFixed(1);
-    art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEE" stroke-width="1"/>`;
-  });
   const yLabel = v => kind === 'water' ? `${Math.round(v)}%` : `${Math.round(v)}&deg;`;
-  const yTicks = ticks.map(v => `<li style="top:${((yTop - v) / (yTop - yBot) * 100).toFixed(3)}%">${yLabel(v)}</li>`).join('');
+  let yTicks = '';
+  let bandNow = '';
+  if (bands) {
+    for (let i = 0; i <= bands.n; i++) {
+      const yy = (T + i * bands.bandH).toFixed(1);
+      art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEE" stroke-width="1"/>`;
+    }
+    yTicks = seriesList.map((s, i) => `<li style="top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${inchLabel(s.depth)}</li>`).join('');
+    bandNow = seriesList.map((s, i) => {
+      const v = lastAvg(s);
+      if (!isNum(v)) return '';
+      const yy = yFor(i, v);
+      const rel = (yy - (T + i * bands.bandH)) / bands.bandH;
+      const clamped = Math.min(0.86, Math.max(0.14, rel));
+      return `<li style="top:${((i + clamped) / bands.n * 100).toFixed(3)}%">${v.toFixed(digits)}${unit}</li>`;
+    }).join('');
+  } else {
+    const ticks = [];
+    for (let v = yBot; v <= yTop + 1e-9; v += 10) ticks.push(v);
+    ticks.forEach(v => {
+      const yy = yFn(v).toFixed(1);
+      art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEE" stroke-width="1"/>`;
+    });
+    yTicks = ticks.map(v => `<li style="top:${((yTop - v) / (yTop - yBot) * 100).toFixed(3)}%">${yLabel(v)}</li>`).join('');
+  }
 
   let refLabel = '';
   if (kind === 'temp' && yBot < 50 && 50 < yTop) {
@@ -607,19 +688,25 @@ function oneSeasonPlot(seriesList, range, opts) {
   }
   const nPts = Math.max(...seriesList.map(s => s.points.filter(pt => isNum(pt.avg)).length), 0);
   const r = nPts > 60 ? 2 : 3;
-  seriesList.forEach(s => {
+  seriesList.forEach((s, si) => {
+    const w = bands && bands.windows[si];
     let path = '', pen = false;
+    const drawn = [];
     s.points.forEach(pt => {
       if (!isNum(pt.avg)) { pen = false; return; }
-      path += `${pen ? 'L' : 'M'}${x(pointAt(pt)).toFixed(1)},${yFn(pt.avg).toFixed(1)}`;
+      const yy = yFor(si, pt.avg).toFixed(1);
+      path += `${pen ? 'L' : 'M'}${x(pointAt(pt)).toFixed(1)},${yy}`;
+      drawn.push(pt.avg);
       pen = true;
     });
-    const sw = kind === 'temp' ? 2 : 1.75;
-    if (path) plots += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s.points.forEach(pt => {
+    const crisp = kind === 'water' ? ' vector-effect="non-scaling-stroke"' : '';
+    if (w) plots += `<g data-depth="${s.depth}" data-mid="${w.mid}" data-half="${w.half}" data-lo="${w.lo}" data-hi="${w.hi}" data-v="${drawn.join(',')}">`;
+    if (path) plots += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2"${crisp} stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (nPts <= 60) s.points.forEach(pt => {
       if (!isNum(pt.avg)) return;
-      plots += `<circle cx="${x(pointAt(pt)).toFixed(1)}" cy="${yFn(pt.avg).toFixed(1)}" r="${r}" fill="${s.color}"/>`;
+      plots += `<circle cx="${x(pointAt(pt)).toFixed(1)}" cy="${yFor(si, pt.avg).toFixed(1)}" r="${r}" fill="${s.color}" data-depth="${s.depth}" data-v="${pt.avg}"/>`;
     });
+    if (w) plots += `</g>`;
   });
 
   const nHits = Math.max(dates.length, 1);
@@ -631,13 +718,15 @@ function oneSeasonPlot(seriesList, range, opts) {
     hits += `<rect class="hit" data-day="${encodeURIComponent(JSON.stringify(tip))}" data-x="${xx.toFixed(1)}" x="${(xx - hitW / 2).toFixed(1)}" y="${T}" width="${hitW.toFixed(1)}" height="${plotH}" fill="transparent"/>`;
   });
   const hair = `<line class="crosshair" x1="0" x2="0" y1="${T}" y2="${T + plotH}" stroke="#536154" stroke-width="1" stroke-opacity="0.55" display="none"/>`;
-  const legend = seriesList.map(s => `<li><i style="background:${s.color}"></i>${inchLabel(s.depth)}</li>`).join('');
+  const legend = bands ? '' : seriesList.map(s => `<li><i style="background:${s.color}"></i>${inchLabel(s.depth)}</li>`).join('');
+  const plotBox = `top:${(T / H * 100).toFixed(3)}%;height:${((H - T - B) / H * 100).toFixed(3)}%`;
   return `
-    <div class="season-plot" data-kind="${kind}">
+    <div class="season-plot${bands ? ' bands' : ''}" data-kind="${kind}">
       <p class="chart-label">${title}</p>
-      <ul class="legend" aria-label="Depths">${legend}</ul>
+      ${legend ? `<ul class="legend" aria-label="Depths">${legend}</ul>` : ''}
       <div class="season-frame">
-        <ul class="season-y" style="top:${(T / H * 100).toFixed(3)}%;height:${((H - T - B) / H * 100).toFixed(3)}%">${yTicks}</ul>
+        <ul class="season-y" aria-label="Depths" style="${plotBox}">${yTicks}</ul>
+        ${bandNow ? `<ul class="band-now" aria-label="Latest" style="${plotBox}">${bandNow}</ul>` : ''}
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}">${art}${plots}${hits}${hair}</svg>
         <ul class="season-x">${xTicks.join('')}</ul>
         ${refLabel}
@@ -688,7 +777,7 @@ function seasonChart(site) {
   if (!range || !water.length) return '';
   if (!water.length) return '';
   return `<div class="season-charts one">
-      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 300 }) : ''}
+      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 400 }) : ''}
     </div>`;
 }
 
