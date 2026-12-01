@@ -75,9 +75,9 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .legend { display:flex; flex-wrap:wrap; gap:6px 16px; list-style:none; font-size:13px; color:#666; font-weight:400; font-synthesis:none; justify-content:flex-end; }
 .legend i { display:inline-block; width:16px; height:2px; vertical-align:middle; margin-right:6px; }
 .season-y li i { display:inline-block; width:12px; height:2px; margin-right:6px; vertical-align:middle; }
-.season-plot.bands .season-frame { padding-left:64px; padding-right:72px; }
-.season-plot.bands .season-y { left:64px; }
-.season-plot.bands .season-x { left:64px; right:72px; }
+.season-plot.bands .season-frame { padding-left:124px; padding-right:72px; }
+.season-plot.bands .season-y { left:124px; }
+.season-plot.bands .season-x { left:124px; right:72px; }
 .season-plot.bands .band-now { position:absolute; right:72px; width:0; list-style:none; pointer-events:none; }
 .season-plot.bands .band-now li { position:absolute; left:10px; transform:translateY(-50%); font-size:13px; line-height:1; color:#222; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .season-plot.bands svg { height:400px; }
@@ -161,10 +161,10 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .season-plot[data-kind="water"] { order:2; }
   .season-plot svg { height:240px; }
   .season-plot.bands svg { height:320px; }
-  .season-plot.bands .season-frame { padding-left:52px; padding-right:62px; }
-  .season-plot.bands .season-y { left:52px; }
-  .season-plot.bands .season-x { left:52px; right:62px; }
-  .season-plot.bands .band-now { right:62px; }
+  .season-plot.bands .season-frame { padding-left:112px; padding-right:58px; }
+  .season-plot.bands .season-y { left:112px; }
+  .season-plot.bands .season-x { left:112px; right:58px; }
+  .season-plot.bands .band-now { right:58px; }
   .legend li { display:flex; align-items:center; min-height:44px; padding:8px 8px 8px 0; }
 }
 @media(max-width:760px) {
@@ -361,8 +361,15 @@ function summary(site) {
       </section>`;
 }
 
-const WATER_DEPTHS = [2, 6, 14, 30];
 const TEMP_DEPTHS = [2, 10, 30];
+// Sentek Drill & Drop: each water_pct is millimeters of water in that sensor's
+// 10 cm slice (1% VWC = 1 mm). A foot is the sum of its three slices, in inches.
+// A missing slice blanks that foot. Not an average, and not stretched to 12 in.
+const FOOT_GROUPS = [
+  { label: 'First foot', depths: [2, 6, 10], color: colorForDepth(2) },
+  { label: 'Second foot', depths: [14, 18, 22], color: colorForDepth(14) },
+  { label: 'Third foot', depths: [26, 30, 33], color: colorForDepth(30) },
+];
 const TEMP_COLORS = { 2: '#F08C5A', 10: '#D9480F', 30: '#8A2A06' };
 const colorForTemp = d => TEMP_COLORS[d] || '#D9480F';
 const fmtMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' });
@@ -435,6 +442,58 @@ function historySpanDays(site) {
 
 function useReadings(site) {
   return readingPoints(site).length >= 2 && historySpanDays(site) < DAILY_AXIS_DAYS;
+}
+
+function footInches(depths, row, want) {
+  if (!Array.isArray(row)) return null;
+  let sum = 0;
+  for (let k = 0; k < want.length; k++) {
+    const i = depths.indexOf(want[k]);
+    if (i < 0 || !isNum(row[i])) return null;
+    sum += row[i];
+  }
+  return sum / 25.4;
+}
+
+function latestWaterRow(site) {
+  const depths = ((site.water_series || {}).depths_in) || [];
+  const latest = site.latest || [];
+  return depths.map(d => {
+    const row = latest.find(r => r.depth_in === d);
+    return row ? row.water_pct : null;
+  });
+}
+
+function footWaterSeries(site) {
+  const depths = ((site.water_series || {}).depths_in) || [];
+  const pts = readingPoints(site);
+  const latestRow = latestWaterRow(site);
+  return FOOT_GROUPS.map(g => {
+    const points = pts.map(p => ({
+      t: p.t,
+      at: Date.parse(p.t),
+      date: fmtDayKey.format(new Date(p.t)),
+      avg: footInches(depths, p.w, g.depths),
+      high: null,
+      low: null,
+    }));
+    const now = footInches(depths, latestRow, g.depths);
+    if (isNum(now) && site.last_read_at) {
+      const at = Date.parse(site.last_read_at);
+      const last = points.length ? points[points.length - 1] : null;
+      if (!last || !isNum(last.at) || at > last.at) {
+        points.push({
+          t: site.last_read_at,
+          at,
+          date: fmtDayKey.format(new Date(at)),
+          avg: now,
+          high: null,
+          low: null,
+        });
+      }
+    }
+    return { label: g.label, depth: g.depths[0], color: g.color, now, points };
+  }).filter(s => s.points.some(p => isNum(p.avg)));
 }
 
 function readingSeries(site, depths, colors, pick) {
@@ -631,9 +690,9 @@ function oneSeasonPlot(seriesList, range, opts) {
       const yy = (T + i * bands.bandH).toFixed(1);
       art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEE" stroke-width="1"/>`;
     }
-    yTicks = seriesList.map((s, i) => `<li style="top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${inchLabel(s.depth)}</li>`).join('');
+    yTicks = seriesList.map((s, i) => `<li style="top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${s.label ? esc(s.label) : inchLabel(s.depth)}</li>`).join('');
     bandNow = seriesList.map((s, i) => {
-      const v = lastAvg(s);
+      const v = s.now === undefined ? lastAvg(s) : s.now;
       if (!isNum(v)) return '';
       const yy = yFor(i, v);
       const rel = (yy - (T + i * bands.bandH)) / bands.bandH;
@@ -714,7 +773,7 @@ function oneSeasonPlot(seriesList, range, opts) {
   let hits = '';
   dates.forEach((pt, di) => {
     const xx = x(pointAt(pt));
-    const tip = { date: pt.date, t: pt.t || null, unit, digits, items: seriesList.map(s => ({ depth: s.depth, avg: s.points[di] && s.points[di].avg, high: s.points[di] && s.points[di].high, low: s.points[di] && s.points[di].low })) };
+    const tip = { date: pt.date, t: pt.t || null, unit, digits, items: seriesList.map(s => ({ depth: s.depth, label: s.label || null, avg: s.points[di] && s.points[di].avg, high: s.points[di] && s.points[di].high, low: s.points[di] && s.points[di].low })) };
     hits += `<rect class="hit" data-day="${encodeURIComponent(JSON.stringify(tip))}" data-x="${xx.toFixed(1)}" x="${(xx - hitW / 2).toFixed(1)}" y="${T}" width="${hitW.toFixed(1)}" height="${plotH}" fill="transparent"/>`;
   });
   const hair = `<line class="crosshair" x1="0" x2="0" y1="${T}" y2="${T + plotH}" stroke="#536154" stroke-width="1" stroke-opacity="0.55" display="none"/>`;
@@ -763,21 +822,24 @@ function seasonChart(site) {
   const days = season.days || [];
   let water = [], temp = [], range = null;
   if (useReadings(site)) {
-    water = readingSeries(site, WATER_DEPTHS, WATER_DEPTHS.map(colorForDepth), (p, i) => (p.w || [])[i]);
+    water = footWaterSeries(site);
     temp = readingSeries(site, TEMP_DEPTHS, TEMP_DEPTHS.map(colorForTemp), pointTemp);
     if (!temp.length) temp = latestTempSeries(site);
     range = readingsRange(water.concat(temp), site.last_read_at);
   }
   if (!range) {
-    water = depthSeries(season, WATER_DEPTHS, 'w_avg', 'w_high', 'w_low', WATER_DEPTHS.map(colorForDepth));
+    water = footWaterSeries(site);
     temp = depthSeries(season, TEMP_DEPTHS, 't_avg', 't_high', 't_low', TEMP_DEPTHS.map(colorForTemp));
-    if (!days.length) return '';
-    range = seasonRange(days);
+    if (water.length) range = readingsRange(water, site.last_read_at);
+    else {
+      if (!days.length) return '';
+      range = seasonRange(days);
+    }
   }
   if (!range || !water.length) return '';
   if (!water.length) return '';
   return `<div class="season-charts one">
-      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 400 }) : ''}
+      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '<span class="unit">&Prime;</span>', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 400 }) : ''}
     </div>`;
 }
 
@@ -796,7 +858,8 @@ function tipText(d) {
   const unit = d.unit || '', digits = d.digits ?? 1;
   const lines = (d.items || []).map(it => {
     const range = (isNum(it.low) || isNum(it.high)) ? ` (${f(it.low, unit, digits)}&ndash;${f(it.high, unit, digits)})` : '';
-    return `${inchLabel(it.depth)} ${f(it.avg, unit, digits)}${range}`;
+    const name = it.label ? esc(it.label) : inchLabel(it.depth);
+    return `${name} ${f(it.avg, unit, digits)}${range}`;
   });
   return `<strong>${esc(head)}</strong>${lines.length ? '<br>' + lines.join('<br>') : ''}`;
 }
