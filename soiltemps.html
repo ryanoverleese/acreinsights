@@ -77,16 +77,18 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .season-tip { position:absolute; pointer-events:none; display:none; background:#fff; border:1px solid var(--line); padding:8px 10px; font-size:13px; color:var(--gray-1); font-variant-numeric:tabular-nums; white-space:nowrap; z-index:2; }
 
 /* Daily block grid: one solid block per depth per day, newest on the right. */
-.blocks { padding:28px 0 36px; border-bottom:1px solid var(--line); }
+.blocks { position:relative; padding:28px 0 36px; border-bottom:1px solid var(--line); }
 .blocks-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 16px; }
 .season-charts.one { grid-template-columns:1fr; }
 .season-charts.one::before { display:none; }
 .blocks-grid { --n1:59; --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 56px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
 .blocks-grid .bc.bt { position:relative; border-radius:1px; }
-.blocks-grid .bc.b0 { position:relative; }
-.blocks-grid .bc.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
-.blocks-grid.is-past .btl span { visibility:hidden; }
-.blocks-grid.is-past .bh { color:#111; font-weight:600; font-synthesis:weight; }
+.blocks-grid .bc.bt.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
+.block-tip { --rh:22px; position:absolute; z-index:3; top:0; left:0; display:none; pointer-events:none; background:#fff; box-shadow:0 0 0 1px var(--line); padding:0 9px; }
+.block-tip.on { display:block; }
+.block-tip-d { height:var(--rh); margin:0 -9px 3px; padding:0 9px; font-size:13px; line-height:var(--rh); color:#111; font-weight:600; font-synthesis:weight; white-space:nowrap; }
+.block-tip-v { height:var(--rh); margin:0 0 3px; font-size:15px; line-height:var(--rh); color:#111; font-weight:600; font-synthesis:weight; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.block-tip-v:last-child { margin-bottom:0; }
 .blocks-grid .btl { position:relative; overflow:visible; }
 .blocks-grid .btl span { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:13px; line-height:1; color:#111; font-weight:600; font-synthesis:weight; white-space:nowrap; }
 .blocks-grid .bv.now { color:#111; font-weight:600; font-synthesis:weight; }
@@ -830,7 +832,7 @@ function blockGrid(site) {
     });
   });
   const readId = blockReads.length;
-  blockReads.push({ today: lastKey, days: read });
+  blockReads.push({ today: lastKey, n: depths.length, days: read });
   let cells = `<div class="bd"></div>${keys.map((k, j) => ageOf(j) === 0 ? '<div class="btl"><span>Today</span></div>' : `<div class="${old(j).trim()}"></div>`).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
   depths.forEach((depth, i) => {
     cells += `<div class="bd">${inchLabel(depth)}</div>`;
@@ -916,30 +918,54 @@ function dayKeyAt(cols, x) {
   return items[items.length - 1].key;
 }
 
-// Pointer over a day column: the right-hand readout shows that day's depth averages.
+// Pointer over a day column: a callout lists that day's depth averages. Today's column stays put.
 function wireBlockHover() {
   document.querySelectorAll('.blocks-grid').forEach(grid => {
     const read = blockReads[Number(grid.dataset.read)];
     if (!read) return;
-    const head = grid.querySelector('.bh');
-    const values = [...grid.querySelectorAll('.bv')];
+    const blocks = grid.closest('.blocks');
     const cols = [...grid.querySelectorAll('.bc.d0')];
-    let active = read.today;
+    const tip = document.createElement('div');
+    tip.className = 'block-tip';
+    blocks.appendChild(tip);
+    let active = null;
+    function hide() {
+      active = null;
+      tip.classList.remove('on');
+    }
+    function place(col) {
+      const host = blocks.getBoundingClientRect();
+      const colR = col.getBoundingClientRect();
+      const width = tip.offsetWidth;
+      const gap = 8;
+      let left = colR.left - host.left - width - gap;
+      const todayCell = grid.querySelector('.bc.bt.b0');
+      const todayRead = grid.querySelector('.bv');
+      let limit = host.width - width;
+      if (todayCell) limit = Math.min(limit, todayCell.getBoundingClientRect().left - host.left - gap - width);
+      if (todayRead) limit = Math.min(limit, todayRead.getBoundingClientRect().left - host.left - gap - width);
+      if (left < 0) left = colR.right - host.left + gap;
+      if (left > limit) left = limit;
+      if (left < 0) left = 0;
+      tip.style.left = Math.round(left) + 'px';
+    }
     function show(key) {
-      const use = key || read.today;
-      if (use === active) return;
-      active = use;
-      head.textContent = blockDayLabel(use);
-      const avgs = read.days[use] || [];
-      values.forEach((el, i) => { el.innerHTML = deg(avgs[i]); });
-      grid.classList.toggle('is-past', use !== read.today);
-      const prev = grid.querySelector('.bc.b0');
-      if (prev) prev.classList.remove('b0');
-      const top = cols.find(el => el.dataset.d === use);
-      if (top) top.classList.add('b0');
+      if (!key) { hide(); return; }
+      const col = cols.find(el => el.dataset.d === key && el.getBoundingClientRect().width > 0);
+      if (!col) { hide(); return; }
+      if (key !== active) {
+        active = key;
+        const avgs = read.days[key] || [];
+        let html = `<div class="block-tip-d">${esc(blockDayLabel(key))}</div>`;
+        for (let i = 0; i < read.n; i++) html += `<div class="block-tip-v">${deg(avgs[i])}</div>`;
+        tip.innerHTML = html;
+        tip.style.setProperty('--rh', getComputedStyle(grid).getPropertyValue('--rh'));
+        tip.classList.add('on');
+      }
+      place(col);
     }
     grid.addEventListener('pointermove', e => show(dayKeyAt(cols, e.clientX)));
-    grid.addEventListener('pointerleave', () => show(null));
+    grid.addEventListener('pointerleave', hide);
   });
 }
 
