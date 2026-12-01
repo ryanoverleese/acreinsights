@@ -83,7 +83,10 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .season-charts.one::before { display:none; }
 .blocks-grid { --n1:59; --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 56px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
 .blocks-grid .bc.bt { position:relative; border-radius:1px; }
-.blocks-grid .bc.bt.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
+.blocks-grid .bc.b0 { position:relative; }
+.blocks-grid .bc.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
+.blocks-grid.is-past .btl span { visibility:hidden; }
+.blocks-grid.is-past .bh { color:#111; font-weight:600; font-synthesis:weight; }
 .blocks-grid .btl { position:relative; overflow:visible; }
 .blocks-grid .btl span { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:13px; line-height:1; color:#111; font-weight:600; font-synthesis:weight; white-space:nowrap; }
 .blocks-grid .bv.now { color:#111; font-weight:600; font-synthesis:weight; }
@@ -769,6 +772,7 @@ function syncSeasonHover(season, plot, event) {
 }
 
 let sitesCache = [];
+let blockReads = [];
 const contentEl = document.getElementById('content');
 contentEl.addEventListener('click', e => {
   const season = e.target.closest('.season');
@@ -818,6 +822,15 @@ function blockGrid(site) {
   const ageOf = j => BLOCK_DAYS - 1 - j;
   const old = j => ageOf(j) >= BLOCK_DAYS_PHONE ? ' o' : '';
   const newest = byDate.get(lastKey);
+  const read = {};
+  days.forEach(d => {
+    read[d.date] = depths.map((_, i) => {
+      const v = (d.t_avg || [])[i];
+      return isNum(v) ? v : null;
+    });
+  });
+  const readId = blockReads.length;
+  blockReads.push({ today: lastKey, days: read });
   let cells = `<div class="bd"></div>${keys.map((k, j) => ageOf(j) === 0 ? '<div class="btl"><span>Today</span></div>' : `<div class="${old(j).trim()}"></div>`).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
   depths.forEach((depth, i) => {
     cells += `<div class="bd">${inchLabel(depth)}</div>`;
@@ -825,9 +838,10 @@ function blockGrid(site) {
       const d = byDate.get(k);
       const v = d && (d.t_avg || [])[i];
       const style = isNum(v) ? ` style="background:${blockColor(v)}"` : '';
-      const title = isNum(v) ? ` title="${esc(blockDayLabel(k))} · ${esc(depth)}″ · ${Math.round(v)}°"` : '';
-      const now = ageOf(j) === 0 ? ` bt${i === 0 ? ' b0' : ''}` : '';
-      cells += `<div class="bc${old(j)}${now}"${style}${title}></div>`;
+      const now = ageOf(j) === 0 ? ' bt' : '';
+      const mark = i === 0 && ageOf(j) === 0 ? ' b0' : '';
+      const row0 = i === 0 ? ' d0' : '';
+      cells += `<div class="bc${old(j)}${now}${mark}${row0}" data-d="${k}"${style}></div>`;
     });
     const nv = newest && (newest.t_avg || [])[i];
     cells += `<div class="bv now">${deg(nv)}</div>`;
@@ -844,7 +858,7 @@ function blockGrid(site) {
   const ticks = [20, 32, 50, 65, 80].map(t => `<li style="left:${((t - 20) / 60 * 100).toFixed(1)}%">${t}&deg;</li>`).join('');
   return `
         <div class="blocks">
-          <div class="blocks-grid" role="img" aria-label="Daily average soil temperature by depth">${cells}</div>
+          <div class="blocks-grid" data-read="${readId}" role="img" aria-label="Daily average soil temperature by depth">${cells}</div>
           <div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>
         </div>`;
 }
@@ -887,6 +901,48 @@ function siteCard(site, i) {
     </section>`;
 }
 
+function dayKeyAt(cols, x) {
+  const items = [];
+  cols.forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) items.push({ key: el.dataset.d, r });
+  });
+  if (!items.length || x < items[0].r.left || x > items[items.length - 1].r.right) return null;
+  for (let i = 0; i < items.length; i++) {
+    const left = i > 0 ? (items[i - 1].r.right + items[i].r.left) / 2 : items[i].r.left;
+    const right = i < items.length - 1 ? (items[i].r.right + items[i + 1].r.left) / 2 : items[i].r.right;
+    if (x >= left && x <= right) return items[i].key;
+  }
+  return items[items.length - 1].key;
+}
+
+// Pointer over a day column: the right-hand readout shows that day's depth averages.
+function wireBlockHover() {
+  document.querySelectorAll('.blocks-grid').forEach(grid => {
+    const read = blockReads[Number(grid.dataset.read)];
+    if (!read) return;
+    const head = grid.querySelector('.bh');
+    const values = [...grid.querySelectorAll('.bv')];
+    const cols = [...grid.querySelectorAll('.bc.d0')];
+    let active = read.today;
+    function show(key) {
+      const use = key || read.today;
+      if (use === active) return;
+      active = use;
+      head.textContent = blockDayLabel(use);
+      const avgs = read.days[use] || [];
+      values.forEach((el, i) => { el.innerHTML = deg(avgs[i]); });
+      grid.classList.toggle('is-past', use !== read.today);
+      const prev = grid.querySelector('.bc.b0');
+      if (prev) prev.classList.remove('b0');
+      const top = cols.find(el => el.dataset.d === use);
+      if (top) top.classList.add('b0');
+    }
+    grid.addEventListener('pointermove', e => show(dayKeyAt(cols, e.clientX)));
+    grid.addEventListener('pointerleave', () => show(null));
+  });
+}
+
 async function loadData() {
   const content = contentEl;
   try {
@@ -896,7 +952,9 @@ async function loadData() {
     const sites = (data.sites || []).filter(s => s.last_read_at);
     if (!sites.length) throw new Error('No sites');
     sitesCache = sites;
+    blockReads = [];
     content.innerHTML = sites.map((site, i) => siteCard(site, i)).join('');
+    wireBlockHover();
   } catch (e) {
     sitesCache = [];
     content.innerHTML = '<div class="no-data">Coming soon</div>';
