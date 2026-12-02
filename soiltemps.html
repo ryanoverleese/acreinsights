@@ -362,9 +362,9 @@ function summary(site) {
 }
 
 const TEMP_DEPTHS = [2, 10, 30];
-// Sentek Drill & Drop: each water_pct is millimeters of water in that sensor's
-// 10 cm slice (1% VWC = 1 mm). A foot is the sum of its three slices, in inches.
-// A missing slice blanks that foot. Not an average, and not stretched to 12 in.
+// Each water_pct is already percent volumetric water in that sensor's 10 cm slice.
+// Foot percent = (sum of that foot's three water_pct values) / 3.
+// A missing slice blanks that foot.
 const FOOT_GROUPS = [
   { label: 'First foot', depths: [2, 6, 10], color: colorForDepth(2) },
   { label: 'Second foot', depths: [14, 18, 22], color: colorForDepth(14) },
@@ -444,7 +444,7 @@ function useReadings(site) {
   return readingPoints(site).length >= 2 && historySpanDays(site) < DAILY_AXIS_DAYS;
 }
 
-function footInches(depths, row, want) {
+function footPercent(depths, row, want) {
   if (!Array.isArray(row)) return null;
   let sum = 0;
   for (let k = 0; k < want.length; k++) {
@@ -452,7 +452,7 @@ function footInches(depths, row, want) {
     if (i < 0 || !isNum(row[i])) return null;
     sum += row[i];
   }
-  return sum / 25.4;
+  return sum / 3;
 }
 
 function latestWaterRow(site) {
@@ -473,11 +473,11 @@ function footWaterSeries(site) {
       t: p.t,
       at: Date.parse(p.t),
       date: fmtDayKey.format(new Date(p.t)),
-      avg: footInches(depths, p.w, g.depths),
+      avg: footPercent(depths, p.w, g.depths),
       high: null,
       low: null,
     }));
-    const now = footInches(depths, latestRow, g.depths);
+    const now = footPercent(depths, latestRow, g.depths);
     if (isNum(now) && site.last_read_at) {
       const at = Date.parse(site.last_read_at);
       const last = points.length ? points[points.length - 1] : null;
@@ -839,7 +839,7 @@ function seasonChart(site) {
   if (!range || !water.length) return '';
   if (!water.length) return '';
   return `<div class="season-charts one">
-      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '<span class="unit">&Prime;</span>', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 400 }) : ''}
+      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 400 }) : ''}
     </div>`;
 }
 

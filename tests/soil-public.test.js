@@ -137,7 +137,8 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.match(html, /label: 'First foot', depths: \[2, 6, 10\]/);
   assert.match(html, /label: 'Second foot', depths: \[14, 18, 22\]/);
   assert.match(html, /label: 'Third foot', depths: \[26, 30, 33\]/);
-  assert.match(html, /return sum \/ 25\.4/);
+  assert.match(html, /return sum \/ 3/);
+  assert.doesNotMatch(html, /25\.4/);
   assert.doesNotMatch(html, /WATER_DEPTHS/);
   assert.match(html, /TEMP_DEPTHS = \[2, 10, 30\]/);
   assert.match(html, /Soil Moisture/);
