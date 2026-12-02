@@ -688,14 +688,28 @@ function oneSeasonPlot(seriesList, range, opts) {
   let bandNow = '';
   let soil = '';
   if (bands) {
-    // Static cut of ground, one layer per foot. Same at every date.
-    // Paper to Stone, a little warmer with depth. Not colored from the readings.
-    const soilFill = ['#F3F1EC', '#E7E2D6', '#DAD6CD'];
-    soil = '<g class="soil-cut" pointer-events="none" aria-hidden="true">';
+    // Static soil cut. Same at every date. Not colored from the readings.
+    const soilFill = ['#E6D9C8', '#D9C7B0', '#CDB89A'];
+    const soilFilter = ['url(#soilGrain)', 'url(#soilGrain)', 'url(#soilGrainDeep)'];
+    soil = '<defs>'
+      + '<filter id="soilGrain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">'
+      + '<feTurbulence type="fractalNoise" baseFrequency="0.72 0.85" numOctaves="4" seed="3" result="n"/>'
+      + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.32  0 0 0 0 0.22  0 0 0 0.28 0"/>'
+      + '</filter>'
+      + '<filter id="soilGrainDeep" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">'
+      + '<feTurbulence type="fractalNoise" baseFrequency="0.95 1.1" numOctaves="4" seed="7" result="n"/>'
+      + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.26  0 0 0 0 0.18  0 0 0 0.34 0"/>'
+      + '</filter>'
+      + '</defs>';
+    soil += `<clipPath id="soilClip"><rect x="${L}" y="${T}" width="${plotW}" height="${plotH}"/></clipPath>`;
+    soil += '<g class="soil-cut" pointer-events="none" aria-hidden="true" clip-path="url(#soilClip)">';
     for (let i = 0; i < bands.n; i++) {
       const y0 = T + i * bands.bandH;
       const y1 = i === bands.n - 1 ? T + plotH : T + (i + 1) * bands.bandH;
-      soil += `<rect x="${L}" y="${y0.toFixed(2)}" width="${plotW}" height="${Math.max(0, y1 - y0).toFixed(2)}" fill="${soilFill[Math.min(i, soilFill.length - 1)]}"/>`;
+      const yy = y0.toFixed(2);
+      const hh = Math.max(0, y1 - y0).toFixed(2);
+      soil += `<rect x="${L}" y="${yy}" width="${plotW}" height="${hh}" fill="${soilFill[Math.min(i, soilFill.length - 1)]}"/>`;
+      soil += `<rect x="${L}" y="${yy}" width="${plotW}" height="${hh}" fill="#8A6A4A" filter="${soilFilter[Math.min(i, soilFilter.length - 1)]}" opacity="0.45"/>`;
     }
     soil += '</g>';
     for (let i = 0; i <= bands.n; i++) {
