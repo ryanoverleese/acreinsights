@@ -134,7 +134,14 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.doesNotMatch(html, /7-day average|2&Prime;&ndash;6&Prime;/);
   assert.match(html, /<div class="no-data">Coming soon<\/div>/);
   assert.match(html, /seasonChart/);
-  assert.match(html, /WATER_DEPTHS = \[2, 6, 14, 30\]/);
+  assert.match(html, /label: '0-12', depths: \[2, 6, 10\]/);
+  assert.match(html, /label: '12-24', depths: \[14, 18, 22\]/);
+  assert.match(html, /label: '24-35', depths: \[26, 30, 33\]/);
+  assert.match(html, /esc\(s\.label\) \+ '<span class="unit">&Prime;<\/span>'/);
+  assert.doesNotMatch(html, /First foot|Second foot|Third foot/);
+  assert.match(html, /return sum \/ 3/);
+  assert.doesNotMatch(html, /25\.4/);
+  assert.doesNotMatch(html, /WATER_DEPTHS/);
   assert.match(html, /TEMP_DEPTHS = \[2, 10, 30\]/);
   assert.match(html, /Soil Moisture/);
   assert.match(html, /Soil temp, season/);
