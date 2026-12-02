@@ -367,9 +367,9 @@ const TEMP_DEPTHS = [2, 10, 30];
 // Foot percent = (sum of that foot's three water_pct values) / 3.
 // A missing slice blanks that foot.
 const FOOT_GROUPS = [
-  { label: 'First foot', depths: [2, 6, 10], color: colorForDepth(2) },
-  { label: 'Second foot', depths: [14, 18, 22], color: colorForDepth(14) },
-  { label: 'Third foot', depths: [26, 30, 33], color: colorForDepth(30) },
+  { label: '0-12', depths: [2, 6, 10], color: colorForDepth(2) },
+  { label: '12-24', depths: [14, 18, 22], color: colorForDepth(14) },
+  { label: '24-35', depths: [26, 30, 33], color: colorForDepth(30) },
 ];
 const TEMP_COLORS = { 2: '#F08C5A', 10: '#D9480F', 30: '#8A2A06' };
 const colorForTemp = d => TEMP_COLORS[d] || '#D9480F';
@@ -716,7 +716,7 @@ function oneSeasonPlot(seriesList, range, opts) {
       const yy = (T + i * bands.bandH).toFixed(1);
       art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#C9C3B6" stroke-width="1"/>`;
     }
-    yTicks = seriesList.map((s, i) => `<li style="top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${s.label ? esc(s.label) : inchLabel(s.depth)}</li>`).join('');
+    yTicks = seriesList.map((s, i) => `<li style="top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${seriesLabel(s)}</li>`).join('');
     bandNow = seriesList.map((s, i) => {
       const v = s.now === undefined ? lastAvg(s) : s.now;
       if (!isNum(v)) return '';
@@ -884,7 +884,7 @@ function tipText(d) {
   const unit = d.unit || '', digits = d.digits ?? 1;
   const lines = (d.items || []).map(it => {
     const range = (isNum(it.low) || isNum(it.high)) ? ` (${f(it.low, unit, digits)}&ndash;${f(it.high, unit, digits)})` : '';
-    const name = it.label ? esc(it.label) : inchLabel(it.depth);
+    const name = it.label ? seriesLabel(it) : inchLabel(it.depth);
     return `${name} ${f(it.avg, unit, digits)}${range}`;
   });
   return `<strong>${esc(head)}</strong>${lines.length ? '<br>' + lines.join('<br>') : ''}`;
@@ -968,6 +968,7 @@ contentEl.addEventListener('mousemove', e => {
 contentEl.addEventListener('mouseleave', hideSeasonHover);
 
 function inchLabel(d) { return esc(d) + '<span class="unit">&Prime;</span>'; }
+function seriesLabel(s) { return s && s.label ? esc(s.label) + '<span class="unit">&Prime;</span>' : inchLabel(s.depth); }
 
 const BLOCK_DAYS = 60, BLOCK_DAYS_PHONE = 14;
 const BLOCK_STOPS = [[20,[13,43,87]],[32,[42,95,158]],[42.2,[127,169,209]],[50,[230,226,214]],[59,[239,184,119]],[69.2,[208,97,58]],[80,[160,31,31]]];
