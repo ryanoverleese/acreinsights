@@ -81,6 +81,7 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .season-plot.bands .band-now { position:absolute; right:72px; width:0; list-style:none; pointer-events:none; }
 .season-plot.bands .band-now li { position:absolute; left:10px; transform:translateY(-50%); font-size:13px; line-height:1; color:#222; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .season-plot.bands svg { height:400px; }
+.soil-cut { pointer-events:none; }
 .season-tip { position:absolute; pointer-events:none; display:none; background:#fff; border:1px solid var(--line); padding:8px 10px; font-size:13px; color:var(--gray-1); font-variant-numeric:tabular-nums; white-space:nowrap; z-index:2; }
 
 /* Daily block grid: one solid block per depth per day, newest on the right. */
@@ -685,10 +686,21 @@ function oneSeasonPlot(seriesList, range, opts) {
   const yLabel = v => kind === 'water' ? `${Math.round(v)}%` : `${Math.round(v)}&deg;`;
   let yTicks = '';
   let bandNow = '';
+  let soil = '';
   if (bands) {
+    // Static cut of ground, one layer per foot. Same at every date.
+    // Paper to Stone, a little warmer with depth. Not colored from the readings.
+    const soilFill = ['#F3F1EC', '#E7E2D6', '#DAD6CD'];
+    soil = '<g class="soil-cut" pointer-events="none" aria-hidden="true">';
+    for (let i = 0; i < bands.n; i++) {
+      const y0 = T + i * bands.bandH;
+      const y1 = i === bands.n - 1 ? T + plotH : T + (i + 1) * bands.bandH;
+      soil += `<rect x="${L}" y="${y0.toFixed(2)}" width="${plotW}" height="${Math.max(0, y1 - y0).toFixed(2)}" fill="${soilFill[Math.min(i, soilFill.length - 1)]}"/>`;
+    }
+    soil += '</g>';
     for (let i = 0; i <= bands.n; i++) {
       const yy = (T + i * bands.bandH).toFixed(1);
-      art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEE" stroke-width="1"/>`;
+      art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#C9C3B6" stroke-width="1"/>`;
     }
     yTicks = seriesList.map((s, i) => `<li style="top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${s.label ? esc(s.label) : inchLabel(s.depth)}</li>`).join('');
     bandNow = seriesList.map((s, i) => {
@@ -786,7 +798,7 @@ function oneSeasonPlot(seriesList, range, opts) {
       <div class="season-frame">
         <ul class="season-y" aria-label="Depths" style="${plotBox}">${yTicks}</ul>
         ${bandNow ? `<ul class="band-now" aria-label="Latest" style="${plotBox}">${bandNow}</ul>` : ''}
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}">${art}${plots}${hits}${hair}</svg>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}">${soil}${art}${plots}${hits}${hair}</svg>
         <ul class="season-x">${xTicks.join('')}</ul>
         ${refLabel}
       </div>
