@@ -140,6 +140,7 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.match(html, /esc\(s\.label\) \+ '<span class="unit">&Prime;<\/span>'/);
   assert.doesNotMatch(html, /First foot|Second foot|Third foot/);
   assert.match(html, /return sum \/ 3/);
+  assert.match(html, /DATA_START = '2026-11-25T06:00:00Z'/);
   assert.doesNotMatch(html, /25\.4/);
   assert.doesNotMatch(html, /WATER_DEPTHS/);
   assert.match(html, /TEMP_DEPTHS = \[2, 10, 30\]/);
