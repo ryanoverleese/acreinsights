@@ -146,7 +146,11 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.match(html, /WATER_PAPER = '#F3F1EC'/);
   assert.match(html, /WATER_SKY = '#4C93C9'/);
   assert.match(html, /WATER_INDIGO = '#3B4FD2'/);
-  assert.match(html, /marks = water \? \[10, 20, 30, 40, 50\]/);
+  assert.match(html, /WATER_TOP_TICKS = \[20, 25, 30, 35, 40\]/);
+  assert.match(html, /WATER_DEEP_TICKS = \[10, 20, 30, 40, 50\]/);
+  assert.match(html, /TOP_STOPS = \[\[20, rgbOf\(WATER_AMBER\)\], \[26, rgbOf\(WATER_STONE\)\], \[28, rgbOf\(WATER_PAPER\)\], \[34, rgbOf\(WATER_SKY\)\], \[40, rgbOf\(WATER_INDIGO\)\]\]/);
+  assert.match(html, /Top foot/);
+  assert.match(html, /14&ndash;33<span class="unit">&Prime;<\/span>/);
   assert.doesNotMatch(html, /Soil water, last 7 days/);
   assert.doesNotMatch(html, /Soil temp at /);
   assert.match(html, />Temp<\/th>/);

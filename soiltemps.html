@@ -91,6 +91,15 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .blocks-key .bar { height:6px; border-radius:1px; }
 .blocks-key ol { position:relative; list-style:none; height:16px; margin:4px 0 0; padding:0; }
 .blocks-key li { position:absolute; transform:translateX(-50%); font-size:12px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; }
+.blocks-keys { display:flex; flex-direction:column; gap:8px; margin-top:16px; margin-left:47px; width:min(100% - 47px, 380px); }
+.blocks-keys .key-row { display:grid; grid-template-columns:4.6rem minmax(0,1fr); column-gap:8px; align-items:start; }
+.blocks-keys .key-name { font-size:12px; line-height:1; position:relative; top:-3px; color:#666; text-align:right; font-weight:400; font-synthesis:none; white-space:nowrap; }
+.blocks-keys .key-scale { min-width:0; }
+.blocks-keys .bar { height:6px; border-radius:1px; }
+.blocks-keys ol { position:relative; list-style:none; height:16px; margin:3px 0 0; padding:0; }
+.blocks-keys li { position:absolute; top:0; transform:translateX(-50%); font-size:11px; line-height:1.2; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.blocks-keys li:first-child { transform:translateX(0); }
+.blocks-keys li:last-child { transform:translateX(-100%); }
 
 /* Phone: stacked layout with the same hairline rhythm as the wide dashboard. */
 @media(max-width:768px) {
@@ -120,6 +129,9 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .blocks-grid .bd { padding-right:6px; }
   .blocks-grid .bv,.blocks-grid .bh { padding-left:8px; }
   .blocks-key { margin-left:39px; width:200px; }
+  .blocks-keys { margin-left:0; width:100%; gap:6px; }
+  .blocks-keys .key-row { grid-template-columns:4.2rem minmax(0,1fr); column-gap:6px; }
+  .blocks-keys .key-name, .blocks-keys li { font-size:11px; }
   .depths-phone { display:table; width:100%; border-top:1px solid var(--line); }
   .depths-wide { display:none; }
   .depths thead { border-bottom:1px solid var(--line); }
@@ -342,20 +354,27 @@ function blockColor(v) {
   }
   return 'rgb(160,31,31)';
 }
-// Dry amber, a Paper/Stone middle, then sky into indigo. Color is clamped to 10–50%.
+// Dry amber, a Paper/Stone middle, then sky into indigo. Top foot clamps to 20–40%; deeper rows stay 10–50%.
 const WATER_AMBER = '#E0A23B', WATER_STONE = '#DAD6CD', WATER_PAPER = '#F3F1EC', WATER_SKY = '#4C93C9', WATER_INDIGO = '#3B4FD2';
 function rgbOf(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
 const WATER_STOPS = [[10, rgbOf(WATER_AMBER)], [28, rgbOf(WATER_STONE)], [32, rgbOf(WATER_PAPER)], [40, rgbOf(WATER_SKY)], [50, rgbOf(WATER_INDIGO)]];
-function waterColor(v) {
-  const t = Math.max(10, Math.min(50, v));
-  for (let k = 1; k < WATER_STOPS.length; k++) {
-    const [t1, c1] = WATER_STOPS[k], [t0, c0] = WATER_STOPS[k - 1];
+const TOP_STOPS = [[20, rgbOf(WATER_AMBER)], [26, rgbOf(WATER_STONE)], [28, rgbOf(WATER_PAPER)], [34, rgbOf(WATER_SKY)], [40, rgbOf(WATER_INDIGO)]];
+const WATER_DEEP_TICKS = [10, 20, 30, 40, 50];
+const WATER_TOP_TICKS = [20, 25, 30, 35, 40];
+function rampColor(stops, lo, hi, v) {
+  const t = Math.max(lo, Math.min(hi, v));
+  for (let k = 1; k < stops.length; k++) {
+    const [t1, c1] = stops[k], [t0, c0] = stops[k - 1];
     if (t <= t1) {
-      const f = (t - t0) / (t1 - t0);
+      const f = t1 === t0 ? 0 : (t - t0) / (t1 - t0);
       return 'rgb(' + c0.map((c, j) => Math.round(c + (c1[j] - c) * f)).join(',') + ')';
     }
   }
-  return 'rgb(59,79,210)';
+  const last = stops[stops.length - 1][1];
+  return 'rgb(' + last.join(',') + ')';
+}
+function waterColor(depth, v) {
+  return depth <= 10 ? rampColor(TOP_STOPS, 20, 40, v) : rampColor(WATER_STOPS, 10, 50, v);
 }
 const QUARTER_LABELS = ['12-6 AM', '6 AM-12 PM', '12-6 PM', '6 PM-12 AM'];
 const fmtHour23 = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
@@ -400,19 +419,24 @@ function blockGrid(site, kind) {
     const wdepths = ((site.water_series || {}).depths_in) || [];
     const index = depths.map(d => wdepths.indexOf(d));
     const sums = {};
-    (((site.water_series || {}).points) || []).forEach(p => {
-      if (!p.t || Date.parse(p.t) < DATA_START_MS) return;
+    const lasts = {};
+    (((site.water_series || {}).points) || []).filter(p => p && p.t && Date.parse(p.t) >= DATA_START_MS).sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).forEach(p => {
       const id = fmtDayKey.format(new Date(p.t)) + '|' + chicagoQuarter(p.t);
       if (!sums[id]) sums[id] = depths.map(() => ({ s: 0, n: 0 }));
+      if (!lasts[id]) lasts[id] = depths.map(() => null);
       index.forEach((wi, i) => {
         const v = wi >= 0 ? (p.w || [])[wi] : null;
         if (!isNum(v)) return;
         sums[id][i].s += v;
         sums[id][i].n++;
+        lasts[id][i] = v;
       });
     });
+    const currentId = todayKey + '|' + quarterNow;
     Object.keys(sums).forEach(id => {
-      read[id] = sums[id].map(b => b.n ? b.s / b.n : null);
+      read[id] = id === currentId && lasts[id]
+        ? lasts[id]
+        : sums[id].map(b => b.n ? b.s / b.n : null);
     });
   } else {
     days.forEach(d => {
@@ -423,7 +447,7 @@ function blockGrid(site, kind) {
     });
   }
   const readId = blockReads.length;
-  blockReads.push({ today: lastKey, n: depths.length, days: read, fmt, quarters: water });
+  blockReads.push({ today: lastKey, n: depths.length, days: read, fmt, quarters: water, latestKey: water ? todayKey + '|' + quarterNow : null });
   let cells = `<div class="bd"></div>${keys.map((k, j) => ageOf(j) === 0 ? '<div class="btl"><span>Today</span></div>' : `<div class="${old(j).trim()}"></div>`).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
   depths.forEach((depth, i) => {
     cells += `<div class="bd">${inchLabel(depth)}</div>`;
@@ -433,7 +457,7 @@ function blockGrid(site, kind) {
         for (let q = 0; q < 4; q++) {
           const id = k + '|' + q;
           const v = (read[id] || [])[i];
-          const style = isNum(v) ? ` style="background:${colorOf(v)}"` : '';
+          const style = isNum(v) ? ` style="background:${waterColor(depth, v)}"` : '';
           const isNow = k === todayKey && q === quarterNow;
           const now = isNow ? ' bt' : '';
           const mark = i === 0 && isNow ? ' b0' : '';
@@ -451,7 +475,8 @@ function blockGrid(site, kind) {
         cells += `<div class="bc${old(j)}${now}${mark}${row0}" data-d="${k}"${style}></div>`;
       }
     });
-    const nv = water ? (read[todayKey + '|' + quarterNow] || [])[i] : (newest && (newest[key] || [])[i]);
+    const latestPct = water ? ((site.latest || []).find(r => r.depth_in === depth) || {}).water_pct : null;
+    const nv = water ? latestPct : (newest && (newest[key] || [])[i]);
     cells += `<div class="bv now">${fmt(nv)}</div>`;
   });
   cells += `<div class="bd"></div>${keys.map((k, j) => {
@@ -465,11 +490,20 @@ function blockGrid(site, kind) {
   const span = hi - lo;
   const grad = 'linear-gradient(90deg,' + stops.map(([t, c]) => `rgb(${c.join(',')}) ${((t - lo) / span * 100).toFixed(1)}%`).join(',') + ')';
   const ticks = marks.map(t => `<li style="left:${((t - lo) / span * 100).toFixed(1)}%">${t}${markUnit}</li>`).join('');
+  const legend = water
+    ? `<div class="blocks-keys">${scaleKey('Top foot', TOP_STOPS, 20, 40, WATER_TOP_TICKS, '%')}${scaleKey('14&ndash;33<span class="unit">&Prime;</span>', WATER_STOPS, 10, 50, WATER_DEEP_TICKS, '%')}</div>`
+    : `<div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>`;
   return `
         <div class="blocks">
           <div class="blocks-grid${water ? ' quarters' : ''}" style="--n1:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="${aria}">${cells}</div>
-          <div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>
+          ${legend}
         </div>`;
+}
+function scaleKey(name, stops, lo, hi, marks, unit) {
+  const span = hi - lo;
+  const grad = 'linear-gradient(90deg,' + stops.map(([t, c]) => `rgb(${c.join(',')}) ${((t - lo) / span * 100).toFixed(1)}%`).join(',') + ')';
+  const ticks = marks.map(t => `<li style="left:${((t - lo) / span * 100).toFixed(1)}%">${t}${unit}</li>`).join('');
+  return `<div class="key-row"><span class="key-name">${name}</span><div class="key-scale"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div></div>`;
 }
 
 function siteCard(site, i) {
@@ -565,7 +599,7 @@ function wireBlockHover() {
         const avgs = read.days[key] || [];
         const parts = read.quarters ? key.split('|') : null;
         let html = `<div class="block-tip-d">${esc(blockDayLabel(parts ? parts[0] : key))}</div>`;
-        if (parts) html += `<div class="block-tip-r">${esc(QUARTER_LABELS[parts[1]] || '')}</div>`;
+        if (parts) html += `<div class="block-tip-r">${esc(QUARTER_LABELS[parts[1]] || '')}${key === read.latestKey ? ' · Latest' : ''}</div>`;
         for (let i = 0; i < read.n; i++) html += `<div class="block-tip-v">${read.fmt(avgs[i])}</div>`;
         tip.innerHTML = html;
         tip.style.setProperty('--rh', getComputedStyle(grid).getPropertyValue('--rh'));
