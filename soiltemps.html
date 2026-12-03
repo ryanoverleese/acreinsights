@@ -59,37 +59,10 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .chart-empty { font-size:15px; color:var(--gray-2); }
 .loading,.no-data { padding:26px 0 80px; color:var(--gray-2); border-top:1px solid var(--line); }
 .ct { padding-bottom:90px; }
-.season { overflow:visible; min-width:0; padding:28px 0 36px; border-bottom:1px solid var(--line); }
-.season-charts { display:grid; grid-template-columns:1fr 1fr; gap:28px 48px; align-items:start; position:relative; }
-.season-charts::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:1px; margin-left:-.5px; background:var(--line); pointer-events:none; }
-.season-plot { position:relative; overflow:visible; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto 1fr; column-gap:16px; align-items:baseline; }
-.season-plot .chart-label { grid-column:1; grid-row:1; }
-.season-plot .legend { grid-column:2; grid-row:1; margin:0; }
-.season-frame { grid-column:1 / -1; grid-row:2; position:relative; overflow:visible; padding-left:40px; padding-right:28px; margin-top:10px; }
-.season-y { position:absolute; left:40px; width:0; list-style:none; pointer-events:none; }
-.season-y li { position:absolute; right:8px; transform:translateY(-50%); text-align:right; font-size:13px; line-height:1; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.season-x { position:absolute; left:40px; right:28px; bottom:0; height:34px; list-style:none; pointer-events:none; }
-.season-x li { position:absolute; top:24px; font-size:13px; line-height:1; color:#666; font-weight:400; font-synthesis:none; white-space:nowrap; }
-.season-ref { position:absolute; right:0; transform:translateY(-50%); font-size:13px; line-height:1; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; padding-left:6px; }
-.season-plot svg { display:block; width:100%; overflow:visible; height:340px; }
-.legend { display:flex; flex-wrap:wrap; gap:6px 16px; list-style:none; font-size:13px; color:#666; font-weight:400; font-synthesis:none; justify-content:flex-end; }
-.legend i { display:inline-block; width:16px; height:2px; vertical-align:middle; margin-right:6px; }
-.season-y li i { display:inline-block; width:12px; height:2px; margin-right:6px; vertical-align:middle; }
-.season-plot.bands .season-frame { padding-left:124px; padding-right:72px; }
-.season-plot.bands .season-y { left:124px; }
-.season-plot.bands .season-x { left:124px; right:72px; }
-.season-plot.bands .band-now { position:absolute; right:72px; width:0; list-style:none; pointer-events:none; }
-.season-plot.bands .band-now li { position:absolute; left:10px; transform:translateY(-50%); font-size:13px; line-height:1; color:#222; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.season-plot.bands svg { height:400px; }
-.soil-cut { pointer-events:none; }
-.season-tip { position:absolute; pointer-events:none; display:none; background:#fff; border:1px solid var(--line); padding:8px 10px; font-size:13px; color:var(--gray-1); font-variant-numeric:tabular-nums; white-space:nowrap; z-index:2; }
-
 /* Daily block grid: one solid block per depth per day, newest on the right. */
 .blocks { position:relative; padding:28px 0 36px; border-bottom:1px solid var(--line); }
 .blocks-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 16px; }
-.season-charts.one { grid-template-columns:1fr; }
-.season-charts.one::before { display:none; }
-.blocks-grid { --n1:59; --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 56px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
+.blocks-grid { --n1:59; --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 64px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
 .blocks-grid .bc.bt { position:relative; border-radius:1px; }
 .blocks-grid .bc.bt.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
 .block-tip { --rh:22px; position:absolute; z-index:3; top:0; left:0; display:none; pointer-events:none; background:#fff; box-shadow:0 0 0 1px var(--line); padding:0 9px; }
@@ -102,6 +75,10 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .blocks-grid .bv.now { color:#111; font-weight:600; font-synthesis:weight; }
 .blocks-grid .bd { font-size:13px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; align-self:center; text-align:right; padding-right:8px; white-space:nowrap; }
 .blocks-grid .bc { background:#f1f2f4; border-radius:1px; }
+.blocks-grid.quarters .bc.bq { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:transparent; border-radius:0; min-width:0; }
+.blocks-grid.quarters .qq { background:#f1f2f4; border-radius:1px; min-width:0; position:relative; }
+.blocks-grid.quarters .qq.bt.b0::after { content:""; position:absolute; left:-2px; right:-2px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; z-index:2; }
+.block-tip-r { height:var(--rh); margin:-3px -9px 3px; padding:0 9px; font-size:13px; line-height:var(--rh); color:#666; font-weight:400; font-synthesis:none; white-space:nowrap; }
 .blocks-grid .bv { font-size:15px; color:#222; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; align-self:center; padding-left:10px; white-space:nowrap; }
 .blocks-grid .bx { position:relative; font-size:12px; line-height:1.15; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:visible; }
 .blocks-grid .bx i { position:absolute; top:0; left:50%; width:1px; height:4px; margin-left:-.5px; background:#9aa1a8; }
@@ -138,7 +115,7 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .site-body .blocks { order:1; padding:20px 0; border-bottom:0; border-top:1px solid var(--line); }
   .site-body .season { order:2; }
   .site-body .depths { order:3; width:100%; max-width:none; }
-  .blocks-grid { --n1:13; --rh:24px; grid-template-columns:36px repeat(var(--n1),minmax(0,1fr)) minmax(0,1.8fr) 50px; gap:3px; }
+  .blocks-grid { --n1:13; --rh:24px; grid-template-columns:36px repeat(var(--n1),minmax(0,1fr)) minmax(0,1.8fr) 60px; gap:3px; }
   .blocks-grid .o { display:none; }
   .blocks-grid .bd { padding-right:6px; }
   .blocks-grid .bv,.blocks-grid .bh { padding-left:8px; }
@@ -152,26 +129,6 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   table.depths-phone thead th { padding-top:20px; }
   table.depths .n { text-align:right; }
   table.depths th:last-child,table.depths td:last-child { padding-right:0; }
-  .season-charts { display:flex; flex-direction:column; gap:0; }
-  .season-charts::before { display:none; }
-  .season-plot { display:block; padding-top:20px; padding-bottom:20px; border-top:1px solid var(--line); }
-  .season-plot .chart-label { margin:0 0 8px; }
-  .season-plot .legend { margin:0 0 10px; justify-content:flex-start; }
-  .season-frame { margin-top:0; }
-  .season-plot[data-kind="temp"] { order:1; }
-  .season-plot[data-kind="water"] { order:2; }
-  .season-plot svg { height:240px; }
-  .season-plot.bands svg { height:320px; }
-  .season-plot.bands .season-frame { padding-left:2px; padding-right:2px; }
-  .season-plot.bands .season-y { left:8px; z-index:1; }
-  .season-plot.bands .season-y li { right:auto; left:0; text-align:left; }
-  .season-plot.bands .season-y li.pin-top,
-  .season-plot.bands .band-now li.pin-top { top:calc(var(--i) / var(--n) * 100% + 6px) !important; transform:none; }
-  .season-plot.bands .season-y li.pin-bottom,
-  .season-plot.bands .band-now li.pin-bottom { top:calc((var(--i) + 1) / var(--n) * 100% - 6px) !important; transform:translateY(-100%); }
-  .season-plot.bands .season-x { left:2px; right:2px; }
-  .season-plot.bands .band-now { right:6px; z-index:1; }
-  .season-plot.bands .band-now li { left:auto; right:0; }
   .legend li { display:flex; align-items:center; min-height:44px; padding:8px 8px 8px 0; }
 }
 @media(max-width:760px) {
@@ -190,10 +147,6 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 h3.panel-title { font-size:18px; line-height:1.2; color:#222; font-weight:600; font-synthesis:weight; margin:0 0 18px; letter-spacing:0; }
 .panel .soil-summary { padding:0; border:0; }
 .panel .blocks { padding:0; border:0; }
-.panel .season { padding:0; border:0; }
-.panel .season-plot .chart-label { display:none; }
-.panel .season-plot .legend { grid-column:1 / -1; }
-.panel .season-frame { margin-top:6px; }
 table.depths-list { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; }
 table.depths-list th,table.depths-list td { text-align:left; font-weight:400; font-synthesis:none; font-size:15px; color:#222; line-height:1.3; padding:7px 12px; border:0; width:33.33%; }
 table.depths-list th:first-child,table.depths-list td:first-child { padding-left:0; }
@@ -219,8 +172,6 @@ table.depths-list td .d { display:inline-block; width:4ch; text-align:right; fon
   .panel .summary-now { padding-bottom:18px; }
   .panel .summary-today { padding-top:18px; }
   .panel .site-body .blocks,.panel .blocks { padding:0; border:0; }
-  .panel .season-plot { padding:0; border-top:0; }
-  .panel .season-plot .legend { margin:0 0 6px; }
 }
 </style>
 </head>
@@ -268,8 +219,6 @@ table.depths-list td .d { display:inline-block; width:4ch; text-align:right; fon
 
 <script>
 const TZ = 'America/Chicago';
-const DEPTH_COLORS = { 2: '#4FA3E0', 6: '#3590C9', 10: '#1F6FB2', 14: '#1A62A0', 18: '#165890', 22: '#124E80', 26: '#0E4574', 30: '#0B3C6E', 33: '#082A4E' };
-const colorForDepth = d => DEPTH_COLORS[d] || '#1F6FB2';
 const fmtTime = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const fmtDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const DATA_START = '2026-11-25T06:00:00Z';
@@ -371,633 +320,14 @@ function summary(site) {
       </section>`;
 }
 
-const TEMP_DEPTHS = [2, 10, 30];
-// Each water_pct is already percent volumetric water in that sensor's 10 cm slice.
-// Foot percent = (sum of that foot's three water_pct values) / 3.
-// A missing slice blanks that foot.
-const FOOT_GROUPS = [
-  { label: '0-12', depths: [2, 6, 10], color: colorForDepth(2) },
-  { label: '12-24', depths: [14, 18, 22], color: colorForDepth(14) },
-  { label: '24-35', depths: [26, 30, 33], color: colorForDepth(30) },
-];
-const TEMP_COLORS = { 2: '#F08C5A', 10: '#D9480F', 30: '#8A2A06' };
-const colorForTemp = d => TEMP_COLORS[d] || '#D9480F';
-const fmtMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' });
-const fmtTickDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
-const fmtTipDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
-
+let sitesCache = [];
+let blockReads = [];
+const contentEl = document.getElementById('content');
+function inchLabel(d) { return esc(d) + '<span class="unit">&Prime;</span>'; }
 function parseYmd(ymd) {
   const [y, m, d] = ymd.split('-').map(Number);
   return Date.UTC(y, m - 1, d);
 }
-function ymdFromUtc(ms) { return new Date(ms).toISOString().slice(0, 10); }
-function addDays(ymd, n) { return ymdFromUtc(parseYmd(ymd) + n * 86400000); }
-function nextMonth(ymd) {
-  const [y, m] = ymd.split('-').map(Number);
-  return ymdFromUtc(Date.UTC(y, m, 1));
-}
-
-function depthSeries(season, depths, avgKey, highKey, lowKey, colors) {
-  const all = season.depths_in || [];
-  return depths.map((depth, s) => {
-    const i = all.indexOf(depth);
-    return {
-      depth,
-      color: colors[s % colors.length],
-      points: (season.days || []).filter(day => day.date >= startDayKey()).map(day => ({
-        date: day.date,
-        avg: i >= 0 ? (day[avgKey] || [])[i] : null,
-        high: i >= 0 ? (day[highKey] || [])[i] : null,
-        low: i >= 0 ? (day[lowKey] || [])[i] : null,
-      })),
-    };
-  }).filter(s => s.points.some(p => isNum(p.avg) || isNum(p.high) || isNum(p.low)));
-}
-
-function niceStep(v, step) { return Math.ceil(v / step) * step; }
-function niceFloor(v, step) { return Math.floor(v / step) * step; }
-
-const YEAR_AXIS_DAYS = 30;
-const DAILY_AXIS_DAYS = 14;
-const AXIS_PAD_DAYS = 1;
-const fmtHour = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
-const fmtDayShort = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });
-const fmtDayHour = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-
-function pointAt(pt) { return isNum(pt.at) ? pt.at : parseYmd(pt.date); }
-
-function pointTemp(p, i) {
-  if (Array.isArray(p.t_f) && isNum(p.t_f[i])) return p.t_f[i];
-  if (Array.isArray(p.temp) && isNum(p.temp[i])) return p.temp[i];
-  return null;
-}
-
-function readingPoints(site) {
-  return (((site.water_series || {}).points) || []).filter(p => p.t && Date.parse(p.t) >= DATA_START_MS);
-}
-
-function historySpanDays(site) {
-  const pts = readingPoints(site);
-  const days = (((site.season || {}).days) || []).filter(d => d.date >= startDayKey());
-  const times = pts.map(p => Date.parse(p.t));
-  if (days.length) {
-    times.push(parseYmd(days[0].date));
-    times.push(parseYmd(days[days.length - 1].date));
-  }
-  if (site.last_read_at) times.push(Date.parse(site.last_read_at));
-  const valid = times.filter(Number.isFinite);
-  if (valid.length < 2) return days.length || (valid.length ? 0 : Infinity);
-  return (Math.max(...valid) - Math.min(...valid)) / 86400000;
-}
-
-function useReadings(site) {
-  return readingPoints(site).length >= 2 && historySpanDays(site) < DAILY_AXIS_DAYS;
-}
-
-function footPercent(depths, row, want) {
-  if (!Array.isArray(row)) return null;
-  let sum = 0;
-  for (let k = 0; k < want.length; k++) {
-    const i = depths.indexOf(want[k]);
-    if (i < 0 || !isNum(row[i])) return null;
-    sum += row[i];
-  }
-  return sum / 3;
-}
-
-function latestWaterRow(site) {
-  const depths = ((site.water_series || {}).depths_in) || [];
-  const latest = site.latest || [];
-  return depths.map(d => {
-    const row = latest.find(r => r.depth_in === d);
-    return row ? row.water_pct : null;
-  });
-}
-
-function footWaterSeries(site) {
-  const depths = ((site.water_series || {}).depths_in) || [];
-  const pts = readingPoints(site);
-  const latestRow = latestWaterRow(site);
-  return FOOT_GROUPS.map(g => {
-    const points = pts.map(p => ({
-      t: p.t,
-      at: Date.parse(p.t),
-      date: fmtDayKey.format(new Date(p.t)),
-      avg: footPercent(depths, p.w, g.depths),
-      high: null,
-      low: null,
-    }));
-    const now = footPercent(depths, latestRow, g.depths);
-    if (isNum(now) && site.last_read_at) {
-      const at = Date.parse(site.last_read_at);
-      const last = points.length ? points[points.length - 1] : null;
-      if (!last || !isNum(last.at) || at > last.at) {
-        points.push({
-          t: site.last_read_at,
-          at,
-          date: fmtDayKey.format(new Date(at)),
-          avg: now,
-          high: null,
-          low: null,
-        });
-      }
-    }
-    return { label: g.label, depth: g.depths[0], color: g.color, now, points };
-  }).filter(s => s.points.some(p => isNum(p.avg)));
-}
-
-function readingSeries(site, depths, colors, pick) {
-  const all = ((site.water_series || {}).depths_in) || [];
-  const pts = readingPoints(site);
-  return depths.map((depth, s) => {
-    const i = all.indexOf(depth);
-    return {
-      depth,
-      color: colors[s % colors.length],
-      points: pts.map(p => ({
-        t: p.t,
-        at: Date.parse(p.t),
-        date: fmtDayKey.format(new Date(p.t)),
-        avg: i >= 0 ? pick(p, i) : null,
-        high: null,
-        low: null,
-      })),
-    };
-  }).filter(s => s.points.some(p => isNum(p.avg)));
-}
-
-function readingsRange(seriesList, lastReadAt) {
-  const ats = [];
-  seriesList.forEach(s => s.points.forEach(pt => { if (isNum(pt.avg) && isNum(pt.at)) ats.push(pt.at); }));
-  if (!ats.length) return null;
-  let t0 = Math.min(...ats), t1 = Math.max(...ats);
-  if (lastReadAt) {
-    const last = Date.parse(lastReadAt);
-    if (Number.isFinite(last) && last > t1) t1 = last;
-  }
-  const pad = Math.max(10 * 60000, (t1 - t0) * 0.05);
-  return { t0: t0 - pad, t1: t1 + pad, dataStart: t0, dataEnd: t1, zoomed: true, mode: 'readings' };
-}
-
-function seasonRange(days) {
-  const firstData = days[0].date;
-  const lastData = days[days.length - 1].date;
-  const today = fmtDayKey.format(new Date());
-  const last = lastData > today ? lastData : today;
-  const spanDays = (parseYmd(lastData) - parseYmd(firstData)) / 86400000;
-  if (days.length >= YEAR_AXIS_DAYS || spanDays >= YEAR_AXIS_DAYS - 1) {
-    const startYear = +firstData.slice(0, 4);
-    const endYear = +last.slice(0, 4);
-    const first = startYear + '-01-01';
-    const end = (endYear + 1) + '-01-01';
-    return { first, end, t0: parseYmd(first), t1: parseYmd(end), lastTick: end, zoomed: false, mode: 'year' };
-  }
-  const t0 = parseYmd(firstData) - AXIS_PAD_DAYS * 86400000;
-  const t1 = parseYmd(last) + (AXIS_PAD_DAYS + 1) * 86400000;
-  return { first: ymdFromUtc(t0), end: ymdFromUtc(t1), t0, t1, lastTick: last, zoomed: true, mode: 'daily' };
-}
-
-function xAxisDates(range, narrow) {
-  const { first, t0, t1, zoomed } = range;
-  if (!zoomed) {
-    const dates = [first];
-    for (let month = nextMonth(first); parseYmd(month) <= t1; month = nextMonth(month)) dates.push(month);
-    if (narrow) return dates.filter((ymd, i) => i === 0 || i === dates.length - 1 || new Date(parseYmd(ymd)).getUTCMonth() % 3 === 0);
-    return dates;
-  }
-  const lastTick = range.lastTick || ymdFromUtc(t1 - 86400000);
-  const endMs = parseYmd(lastTick);
-  const spanDays = Math.max(1, Math.round((endMs - t0) / 86400000));
-  const target = narrow ? 3 : 5;
-  const step = Math.max(1, Math.round(spanDays / (target - 1)));
-  const dates = [];
-  for (let i = 0; i <= spanDays; i += step) dates.push(ymdFromUtc(t0 + i * 86400000));
-  if (dates[dates.length - 1] !== lastTick) dates.push(lastTick);
-  return dates.filter(ymd => parseYmd(ymd) <= endMs);
-}
-
-function xAxisTimes(range, narrow, seriesList) {
-  const ats = [];
-  seriesList.forEach(s => s.points.forEach(pt => { if (isNum(pt.avg) && isNum(pt.at)) ats.push(pt.at); }));
-  if (isNum(range.dataStart)) ats.push(range.dataStart);
-  if (isNum(range.dataEnd)) ats.push(range.dataEnd);
-  ats.sort((a, b) => a - b);
-  if (!ats.length) return [];
-  const start = ats[0], end = ats[ats.length - 1];
-  const sameDay = fmtDayKey.format(new Date(start)) === fmtDayKey.format(new Date(end));
-  const target = narrow ? 3 : 4;
-  const ticks = [];
-  if (end === start) ticks.push(start);
-  else {
-    for (let i = 0; i < target; i++) ticks.push(Math.round(start + (end - start) * i / (target - 1)));
-  }
-  const uniq = [];
-  ticks.forEach(t => { if (!uniq.some(u => Math.abs(u - t) < 60 * 1000)) uniq.push(t); });
-  return uniq.map(t => ({ at: t, label: sameDay ? fmtHour.format(new Date(t)) : (narrow ? fmtDayShort.format(new Date(t)) : fmtDayHour.format(new Date(t))) }));
-}
-
-function placeXTicks(items, x, L, W, R, plotW) {
-  const mapped = items.map(it => {
-    const at = isNum(it.at) ? it.at : parseYmd(it.ymd || it);
-    const xx = x(at);
-    return { xx, label: it.label, pct: (xx - L) / Math.max(1, plotW) * 100 };
-  }).filter(it => it.xx >= L - 1 && it.xx <= W - R + 1);
-  if (!mapped.length) return [];
-  const minPct = 10;
-  const chosen = [];
-  const tryAdd = it => {
-    if (chosen.some(c => Math.abs(c.pct - it.pct) < minPct)) return;
-    chosen.push(it);
-  };
-  tryAdd(mapped[0]);
-  if (mapped.length > 1) tryAdd(mapped[mapped.length - 1]);
-  mapped.slice(1, -1).forEach(tryAdd);
-  chosen.sort((a, b) => a.xx - b.xx);
-  return chosen.map(it => {
-    let xf = 'translate(-50%,0)';
-    if (it.xx < L + 28) xf = 'translate(0,0)';
-    else if (it.xx > W - R - 28) xf = 'translate(-100%,0)';
-    return `<li style="left:${it.pct.toFixed(3)}%;transform:${xf}">${esc(it.label)}</li>`;
-  });
-}
-
-function seriesExtent(points) {
-  let lo = Infinity, hi = -Infinity, n = 0;
-  points.forEach(pt => {
-    if (!isNum(pt.avg)) return;
-    if (pt.avg < lo) lo = pt.avg;
-    if (pt.avg > hi) hi = pt.avg;
-    n++;
-  });
-  if (!n) return null;
-  return { lo, hi, mid: (lo + hi) / 2, span: hi - lo };
-}
-
-function lastAvg(series) {
-  const pts = series.points || [];
-  for (let i = pts.length - 1; i >= 0; i--) if (isNum(pts[i].avg)) return pts[i].avg;
-  return null;
-}
-
-// Each depth is its own band. A line is centered on that depth's midpoint
-// and scaled to that depth's own range. The window is never tighter than
-// about a third of the widest range, and never tighter than 1.5 points,
-// so a quiet sensor is not stretched into a full-band swing.
-const BAND_FLOOR_SHARE = 0.34;
-const BAND_FLOOR_POINTS = 1.5;
-const BAND_REACH = 0.34;
-
-function moistureBands(seriesList, T, plotH) {
-  const n = Math.max(1, seriesList.length);
-  const bandH = plotH / n;
-  const stats = seriesList.map(s => seriesExtent(s.points));
-  let maxSpan = 0;
-  stats.forEach(s => { if (s && s.span > maxSpan) maxSpan = s.span; });
-  const floor = Math.max(BAND_FLOOR_POINTS, maxSpan * BAND_FLOOR_SHARE);
-  const windows = stats.map(s => {
-    const span = s ? s.span : 0;
-    const mid = s ? s.mid : 0;
-    return { lo: s ? s.lo : 0, hi: s ? s.hi : 0, mid, half: Math.max(span, floor) / 2, span };
-  });
-  const reach = bandH * BAND_REACH;
-  const y = (i, v) => {
-    const w = windows[i];
-    const midY = T + (i + 0.5) * bandH;
-    if (!w || !(w.half > 0)) return midY;
-    return midY - ((v - w.mid) / w.half) * reach;
-  };
-  return { n, bandH, floor, windows, y };
-}
-
-function oneSeasonPlot(seriesList, range, opts) {
-  const { kind, unit, digits, title, yBot, yTop, height } = opts;
-  const dates = (seriesList[0] && seriesList[0].points) || [];
-  if (!dates.length) return '';
-  const W = 1100, H = height, L = 0, R = 0, T = 10, B = 34;
-  const { t0, t1, zoomed, mode } = range;
-  const x = t => L + (W - L - R) * (t - t0) / Math.max(1, t1 - t0);
-  const yFn = v => T + (H - T - B) * (1 - (v - yBot) / (yTop - yBot));
-  const plotW = W - L - R, plotH = H - T - B;
-  const bands = kind === 'water' ? moistureBands(seriesList, T, plotH) : null;
-  const yFor = (i, v) => bands ? bands.y(i, v) : yFn(v);
-  const narrow = window.matchMedia('(max-width:960px)').matches;
-
-  let lastAt = t0;
-  seriesList.forEach(s => s.points.forEach(pt => { if (isNum(pt.avg) || isNum(pt.high) || isNum(pt.low)) lastAt = pointAt(pt); }));
-  let art = '';
-  if (!zoomed) {
-    const futureX = Math.min(W - R, Math.max(L, x(lastAt)));
-    if (futureX < W - R) {
-      art += `<rect class="season-future" x="${futureX.toFixed(1)}" y="${T}" width="${(W - R - futureX).toFixed(1)}" height="${plotH}" fill="#F6F7F5"/>`;
-    }
-  }
-
-  const yLabel = v => kind === 'water' ? `${Math.round(v)}%` : `${Math.round(v)}&deg;`;
-  let yTicks = '';
-  let bandNow = '';
-  let soil = '';
-  if (bands) {
-    // Static soil cut. Same at every date. Not colored from the readings.
-    const soilFill = ['#E6D9C8', '#D9C7B0', '#CDB89A'];
-    const soilFilter = ['url(#soilGrain)', 'url(#soilGrain)', 'url(#soilGrainDeep)'];
-    soil = '<defs>'
-      + '<filter id="soilGrain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">'
-      + '<feTurbulence type="fractalNoise" baseFrequency="0.72 0.85" numOctaves="4" seed="3" result="n"/>'
-      + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.32  0 0 0 0 0.22  0 0 0 0.28 0"/>'
-      + '</filter>'
-      + '<filter id="soilGrainDeep" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">'
-      + '<feTurbulence type="fractalNoise" baseFrequency="0.95 1.1" numOctaves="4" seed="7" result="n"/>'
-      + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.26  0 0 0 0 0.18  0 0 0 0.34 0"/>'
-      + '</filter>'
-      + '</defs>';
-    soil += `<clipPath id="soilClip"><rect x="${L}" y="${T}" width="${plotW}" height="${plotH}"/></clipPath>`;
-    soil += '<g class="soil-cut" pointer-events="none" aria-hidden="true" clip-path="url(#soilClip)">';
-    for (let i = 0; i < bands.n; i++) {
-      const y0 = T + i * bands.bandH;
-      const y1 = i === bands.n - 1 ? T + plotH : T + (i + 1) * bands.bandH;
-      const yy = y0.toFixed(2);
-      const hh = Math.max(0, y1 - y0).toFixed(2);
-      soil += `<rect x="${L}" y="${yy}" width="${plotW}" height="${hh}" fill="${soilFill[Math.min(i, soilFill.length - 1)]}"/>`;
-      soil += `<rect x="${L}" y="${yy}" width="${plotW}" height="${hh}" fill="#8A6A4A" filter="${soilFilter[Math.min(i, soilFilter.length - 1)]}" opacity="0.45"/>`;
-    }
-    soil += '</g>';
-    for (let i = 0; i <= bands.n; i++) {
-      const yy = (T + i * bands.bandH).toFixed(1);
-      art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#C9C3B6" stroke-width="1"/>`;
-    }
-    // On a phone the label sits inside the band. Put it in the corner
-    // farther from this line over the label's own horizontal span.
-    const bandCorner = (s, i, x0, x1) => {
-      const topY = T + i * bands.bandH;
-      const botY = topY + bands.bandH;
-      let roomTop = Infinity, roomBot = Infinity, n = 0;
-      s.points.forEach(pt => {
-        if (!isNum(pt.avg)) return;
-        const xx = x(pointAt(pt));
-        if (xx < x0 || xx > x1) return;
-        const yy = yFor(i, pt.avg);
-        roomTop = Math.min(roomTop, yy - topY);
-        roomBot = Math.min(roomBot, botY - yy);
-        n++;
-      });
-      if (!n) return 'pin-top';
-      return roomBot > roomTop ? 'pin-bottom' : 'pin-top';
-    };
-    const labelX1 = L + plotW * 0.28;
-    const valueX0 = L + plotW * 0.72;
-    yTicks = seriesList.map((s, i) => `<li class="${bandCorner(s, i, L, labelX1)}" style="--i:${i};--n:${bands.n};top:${((i + 0.5) / bands.n * 100).toFixed(3)}%"><i style="background:${s.color}"></i>${seriesLabel(s)}</li>`).join('');
-    bandNow = seriesList.map((s, i) => {
-      const v = s.now === undefined ? lastAvg(s) : s.now;
-      if (!isNum(v)) return '';
-      const yy = yFor(i, v);
-      const rel = (yy - (T + i * bands.bandH)) / bands.bandH;
-      const clamped = Math.min(0.86, Math.max(0.14, rel));
-      return `<li class="${bandCorner(s, i, valueX0, L + plotW)}" style="--i:${i};--n:${bands.n};top:${((i + clamped) / bands.n * 100).toFixed(3)}%">${v.toFixed(digits)}${unit}</li>`;
-    }).join('');
-  } else {
-    const ticks = [];
-    for (let v = yBot; v <= yTop + 1e-9; v += 10) ticks.push(v);
-    ticks.forEach(v => {
-      const yy = yFn(v).toFixed(1);
-      art += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEE" stroke-width="1"/>`;
-    });
-    yTicks = ticks.map(v => `<li style="top:${((yTop - v) / (yTop - yBot) * 100).toFixed(3)}%">${yLabel(v)}</li>`).join('');
-  }
-
-  let refLabel = '';
-  if (kind === 'temp' && yBot < 50 && 50 < yTop) {
-    const yy = yFn(50);
-    art += `<line x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#666" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="4 4"/>`;
-    const topPct = (T / H * 100) + ((yTop - 50) / (yTop - yBot) * ((H - T - B) / H * 100));
-    refLabel = `<span class="season-ref" style="top:${topPct.toFixed(3)}%">50&deg;</span>`;
-  }
-
-  const labelMonth = ymd => {
-    const dt = new Date(parseYmd(ymd));
-    const mon = fmtMonth.format(dt);
-    const year = dt.getUTCFullYear();
-    return (ymd === range.first || dt.getUTCMonth() === 0) ? `${mon} ${year}` : mon;
-  };
-  const labelDay = ymd => fmtTickDay.format(new Date(parseYmd(ymd)));
-  const xItems = mode === 'readings'
-    ? xAxisTimes(range, narrow, seriesList)
-    : xAxisDates(range, narrow).map(ymd => ({ ymd, label: zoomed ? labelDay(ymd) : labelMonth(ymd) }));
-  const xTicks = placeXTicks(xItems, x, L, W, R, plotW);
-
-  let plots = '';
-  if (kind === 'temp' && mode !== 'readings') {
-    const shallow = seriesList.find(s => s.depth === 2);
-    if (shallow) {
-      let top = '', bottom = [];
-      shallow.points.forEach(pt => {
-        if (!isNum(pt.high) || !isNum(pt.low)) return;
-        const xx = x(pointAt(pt)).toFixed(1);
-        top += `${top ? 'L' : 'M'}${xx},${yFn(pt.high).toFixed(1)}`;
-        bottom.push(`${xx},${yFn(pt.low).toFixed(1)}`);
-      });
-      if (top && bottom.length) {
-        plots += `<path d="${top}L${bottom.reverse().join('L')}Z" fill="${shallow.color}" fill-opacity="0.15" stroke="none"/>`;
-      }
-    }
-  }
-  const nPts = Math.max(...seriesList.map(s => s.points.filter(pt => isNum(pt.avg)).length), 0);
-  const r = nPts > 60 ? 2 : 3;
-  seriesList.forEach((s, si) => {
-    const w = bands && bands.windows[si];
-    let path = '', pen = false;
-    const drawn = [];
-    s.points.forEach(pt => {
-      if (!isNum(pt.avg)) { pen = false; return; }
-      const yy = yFor(si, pt.avg).toFixed(1);
-      path += `${pen ? 'L' : 'M'}${x(pointAt(pt)).toFixed(1)},${yy}`;
-      drawn.push(pt.avg);
-      pen = true;
-    });
-    const crisp = kind === 'water' ? ' vector-effect="non-scaling-stroke"' : '';
-    if (w) plots += `<g data-depth="${s.depth}" data-mid="${w.mid}" data-half="${w.half}" data-lo="${w.lo}" data-hi="${w.hi}" data-v="${drawn.join(',')}">`;
-    if (path) plots += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2"${crisp} stroke-linejoin="round" stroke-linecap="round"/>`;
-    if (nPts <= 60) s.points.forEach(pt => {
-      if (!isNum(pt.avg)) return;
-      plots += `<circle cx="${x(pointAt(pt)).toFixed(1)}" cy="${yFor(si, pt.avg).toFixed(1)}" r="${r}" fill="${s.color}" data-depth="${s.depth}" data-v="${pt.avg}"/>`;
-    });
-    if (w) plots += `</g>`;
-  });
-
-  const nHits = Math.max(dates.length, 1);
-  const hitW = Math.max(narrow ? 32 : 8, Math.min(44, plotW / nHits));
-  let hits = '';
-  dates.forEach((pt, di) => {
-    const xx = x(pointAt(pt));
-    const tip = { date: pt.date, t: pt.t || null, unit, digits, items: seriesList.map(s => ({ depth: s.depth, label: s.label || null, avg: s.points[di] && s.points[di].avg, high: s.points[di] && s.points[di].high, low: s.points[di] && s.points[di].low })) };
-    hits += `<rect class="hit" data-day="${encodeURIComponent(JSON.stringify(tip))}" data-x="${xx.toFixed(1)}" x="${(xx - hitW / 2).toFixed(1)}" y="${T}" width="${hitW.toFixed(1)}" height="${plotH}" fill="transparent"/>`;
-  });
-  const hair = `<line class="crosshair" x1="0" x2="0" y1="${T}" y2="${T + plotH}" stroke="#536154" stroke-width="1" stroke-opacity="0.55" display="none"/>`;
-  const legend = bands ? '' : seriesList.map(s => `<li><i style="background:${s.color}"></i>${inchLabel(s.depth)}</li>`).join('');
-  const plotBox = `top:${(T / H * 100).toFixed(3)}%;height:${((H - T - B) / H * 100).toFixed(3)}%`;
-  return `
-    <div class="season-plot${bands ? ' bands' : ''}" data-kind="${kind}">
-      <p class="chart-label">${title}</p>
-      ${legend ? `<ul class="legend" aria-label="Depths">${legend}</ul>` : ''}
-      <div class="season-frame">
-        <ul class="season-y" aria-label="Depths" style="${plotBox}">${yTicks}</ul>
-        ${bandNow ? `<ul class="band-now" aria-label="Latest" style="${plotBox}">${bandNow}</ul>` : ''}
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}">${soil}${art}${plots}${hits}${hair}</svg>
-        <ul class="season-x">${xTicks.join('')}</ul>
-        ${refLabel}
-      </div>
-      <div class="season-tip"></div>
-    </div>`;
-}
-
-function waterTopOf(seriesList) {
-  let waterTop = 50;
-  seriesList.forEach(s => s.points.forEach(pt => {
-    [pt.avg, pt.high].forEach(v => { if (isNum(v) && v > waterTop) waterTop = niceStep(v, 10); });
-  }));
-  return waterTop;
-}
-
-function latestTempSeries(site) {
-  if (!site.last_read_at) return [];
-  const at = Date.parse(site.last_read_at);
-  if (!Number.isFinite(at)) return [];
-  return TEMP_DEPTHS.map(depth => {
-    const row = (site.latest || []).find(r => r.depth_in === depth && isNum(r.temp_f));
-    if (!row) return null;
-    return {
-      depth,
-      color: colorForTemp(depth),
-      points: [{ t: site.last_read_at, at, date: fmtDayKey.format(new Date(at)), avg: row.temp_f, high: null, low: null }],
-    };
-  }).filter(Boolean);
-}
-
-function seasonChart(site) {
-  const season = site.season || {};
-  const days = (season.days || []).filter(d => d.date >= startDayKey());
-  let water = [], temp = [], range = null;
-  if (useReadings(site)) {
-    water = footWaterSeries(site);
-    temp = readingSeries(site, TEMP_DEPTHS, TEMP_DEPTHS.map(colorForTemp), pointTemp);
-    if (!temp.length) temp = latestTempSeries(site);
-    range = readingsRange(water.concat(temp), site.last_read_at);
-  }
-  if (!range) {
-    water = footWaterSeries(site);
-    temp = depthSeries(season, TEMP_DEPTHS, 't_avg', 't_high', 't_low', TEMP_DEPTHS.map(colorForTemp));
-    if (water.length) range = readingsRange(water, site.last_read_at);
-    else {
-      if (!days.length) return '';
-      range = seasonRange(days);
-    }
-  }
-  if (!range || !water.length) return '';
-  if (!water.length) return '';
-  return `<div class="season-charts one">
-      ${water.length ? oneSeasonPlot(water, range, { kind: 'water', unit: '%', digits: 1, title: 'Soil Moisture', yBot: 0, yTop: waterTopOf(water), height: 400 }) : ''}
-    </div>`;
-}
-
-function seasonBlock(site, i) {
-  const charts = seasonChart(site);
-  if (!charts) return '';
-  return `
-    <div class="season" data-site="${i}">
-      ${charts}
-    </div>`;
-}
-
-function tipText(d) {
-  const f = (v, unit, digits) => isNum(v) ? v.toFixed(digits) + unit : '&ndash;';
-  const head = d.t ? fmtTime.format(new Date(d.t)) + ' CT' : fmtTipDay.format(new Date(parseYmd(d.date)));
-  const unit = d.unit || '', digits = d.digits ?? 1;
-  const lines = (d.items || []).map(it => {
-    const range = (isNum(it.low) || isNum(it.high)) ? ` (${f(it.low, unit, digits)}&ndash;${f(it.high, unit, digits)})` : '';
-    const name = it.label ? seriesLabel(it) : inchLabel(it.depth);
-    return `${name} ${f(it.avg, unit, digits)}${range}`;
-  });
-  return `<strong>${esc(head)}</strong>${lines.length ? '<br>' + lines.join('<br>') : ''}`;
-}
-
-function placeTip(plot, event, hit, atX) {
-  const tip = plot.querySelector('.season-tip');
-  if (!tip) return;
-  if (!hit) { tip.style.display = 'none'; return; }
-  const d = JSON.parse(decodeURIComponent(hit.getAttribute('data-day')));
-  tip.innerHTML = tipText(d);
-  tip.style.display = 'block';
-  const rect = plot.getBoundingClientRect();
-  const svg = plot.querySelector('svg');
-  const svgRect = svg.getBoundingClientRect();
-  const left = (atX != null ? atX : event.clientX) - rect.left + 12;
-  const top = (event && event.target && plot.contains(event.target) ? event.clientY - rect.top - 8 : svgRect.top - rect.top + 24);
-  tip.style.left = Math.min(Math.max(0, left), Math.max(0, rect.width - tip.offsetWidth - 8)) + 'px';
-  tip.style.top = Math.max(0, top - tip.offsetHeight) + 'px';
-}
-
-function hideSeasonHover() {
-  contentEl.querySelectorAll('.season-tip').forEach(t => { t.style.display = 'none'; });
-  contentEl.querySelectorAll('.crosshair').forEach(h => h.setAttribute('display', 'none'));
-}
-
-function nearestHit(plot, clientX) {
-  const svg = plot.querySelector('svg');
-  if (!svg) return null;
-  const hits = [...svg.querySelectorAll('rect.hit')];
-  if (!hits.length) return null;
-  const rect = svg.getBoundingClientRect();
-  const vb = svg.viewBox.baseVal;
-  const x = (clientX - rect.left) / Math.max(1, rect.width) * vb.width;
-  let best = null, bestD = Infinity;
-  hits.forEach(h => {
-    const cx = parseFloat(h.getAttribute('data-x'));
-    const d = Math.abs(cx - x);
-    if (d < bestD) { bestD = d; best = h; }
-  });
-  return best;
-}
-
-function syncSeasonHover(season, plot, event) {
-  const hit = nearestHit(plot, event.clientX);
-  if (!hit) { hideSeasonHover(); return; }
-  const wanted = JSON.parse(decodeURIComponent(hit.getAttribute('data-day')));
-  const same = d => wanted.t ? d.t === wanted.t : d.date === wanted.date;
-  season.querySelectorAll('.season-plot').forEach(p => {
-    const local = [...p.querySelectorAll('rect.hit')].find(h => {
-      try { return same(JSON.parse(decodeURIComponent(h.getAttribute('data-day')))); } catch (err) { return false; }
-    });
-    const hair = p.querySelector('.crosshair');
-    const xx = local ? local.getAttribute('data-x') : hit.getAttribute('data-x');
-    if (hair && xx != null) {
-      hair.setAttribute('x1', xx);
-      hair.setAttribute('x2', xx);
-      hair.setAttribute('display', 'inline');
-    }
-    const svg = p.querySelector('svg');
-    const svgRect = svg.getBoundingClientRect();
-    const atX = svgRect.left + (parseFloat(xx) / svg.viewBox.baseVal.width) * svgRect.width;
-    placeTip(p, event, local || hit, atX);
-  });
-}
-
-let sitesCache = [];
-let blockReads = [];
-const contentEl = document.getElementById('content');
-contentEl.addEventListener('click', e => {
-  const season = e.target.closest('.season');
-  const plot = e.target.closest('.season-plot');
-  if (season && plot) syncSeasonHover(season, plot, e);
-});
-contentEl.addEventListener('mousemove', e => {
-  const season = e.target.closest('.season');
-  const plot = e.target.closest('.season-plot');
-  if (!season || !plot) { hideSeasonHover(); return; }
-  syncSeasonHover(season, plot, e);
-});
-contentEl.addEventListener('mouseleave', hideSeasonHover);
-
-function inchLabel(d) { return esc(d) + '<span class="unit">&Prime;</span>'; }
-function seriesLabel(s) { return s && s.label ? esc(s.label) + '<span class="unit">&Prime;</span>' : inchLabel(s.depth); }
 
 const BLOCK_DAYS = 60, BLOCK_DAYS_PHONE = 14;
 const BLOCK_STOPS = [[20,[13,43,87]],[32,[42,95,158]],[42.2,[127,169,209]],[50,[230,226,214]],[59,[239,184,119]],[69.2,[208,97,58]],[80,[160,31,31]]];
@@ -1012,6 +342,29 @@ function blockColor(v) {
   }
   return 'rgb(160,31,31)';
 }
+// Dry amber, a Paper/Stone middle, then sky into indigo. Color is clamped to 10–50%.
+const WATER_AMBER = '#E0A23B', WATER_STONE = '#DAD6CD', WATER_PAPER = '#F3F1EC', WATER_SKY = '#4C93C9', WATER_INDIGO = '#3B4FD2';
+function rgbOf(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
+const WATER_STOPS = [[10, rgbOf(WATER_AMBER)], [28, rgbOf(WATER_STONE)], [32, rgbOf(WATER_PAPER)], [40, rgbOf(WATER_SKY)], [50, rgbOf(WATER_INDIGO)]];
+function waterColor(v) {
+  const t = Math.max(10, Math.min(50, v));
+  for (let k = 1; k < WATER_STOPS.length; k++) {
+    const [t1, c1] = WATER_STOPS[k], [t0, c0] = WATER_STOPS[k - 1];
+    if (t <= t1) {
+      const f = (t - t0) / (t1 - t0);
+      return 'rgb(' + c0.map((c, j) => Math.round(c + (c1[j] - c) * f)).join(',') + ')';
+    }
+  }
+  return 'rgb(59,79,210)';
+}
+const QUARTER_LABELS = ['12-6 AM', '6 AM-12 PM', '12-6 PM', '6 PM-12 AM'];
+const fmtHour23 = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+function chicagoHour(iso) {
+  const part = fmtHour23.formatToParts(new Date(iso)).find(p => p.type === 'hour');
+  const h = part ? Number(part.value) : 0;
+  return h === 24 ? 0 : h;
+}
+function chicagoQuarter(iso) { return Math.floor(chicagoHour(iso) / 6); }
 const fmtBlockDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const fmtBlockMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' });
 function blockDayLabel(key) { return fmtBlockDay.format(new Date(key + 'T12:00:00Z')); }
@@ -1020,7 +373,16 @@ function blockKeys(endKey, n) {
   for (let k = n - 1; k >= 0; k--) out.push(new Date(end - k * 86400000).toISOString().slice(0, 10));
   return out;
 }
-function blockGrid(site) {
+function blockGrid(site, kind) {
+  const water = kind === 'water';
+  const key = water ? 'w_avg' : 't_avg';
+  const colorOf = water ? waterColor : blockColor;
+  const fmt = water ? pct : deg;
+  const stops = water ? WATER_STOPS : BLOCK_STOPS;
+  const lo = water ? 10 : 20, hi = water ? 50 : 80;
+  const marks = water ? [10, 20, 30, 40, 50] : [20, 32, 50, 65, 80];
+  const markUnit = water ? '%' : '&deg;';
+  const aria = water ? 'Daily average soil moisture by depth' : 'Daily average soil temperature by depth';
   const season = site.season || {};
   const depths = season.depths_in || [];
   const days = (season.days || []).filter(d => d.date >= startDayKey());
@@ -1033,28 +395,64 @@ function blockGrid(site) {
   const old = j => ageOf(j) >= BLOCK_DAYS_PHONE ? ' o' : '';
   const newest = byDate.get(lastKey);
   const read = {};
-  days.forEach(d => {
-    read[d.date] = depths.map((_, i) => {
-      const v = (d.t_avg || [])[i];
-      return isNum(v) ? v : null;
+  const quarterNow = water ? chicagoQuarter(new Date().toISOString()) : 0;
+  if (water) {
+    const wdepths = ((site.water_series || {}).depths_in) || [];
+    const index = depths.map(d => wdepths.indexOf(d));
+    const sums = {};
+    (((site.water_series || {}).points) || []).forEach(p => {
+      if (!p.t || Date.parse(p.t) < DATA_START_MS) return;
+      const id = fmtDayKey.format(new Date(p.t)) + '|' + chicagoQuarter(p.t);
+      if (!sums[id]) sums[id] = depths.map(() => ({ s: 0, n: 0 }));
+      index.forEach((wi, i) => {
+        const v = wi >= 0 ? (p.w || [])[wi] : null;
+        if (!isNum(v)) return;
+        sums[id][i].s += v;
+        sums[id][i].n++;
+      });
     });
-  });
+    Object.keys(sums).forEach(id => {
+      read[id] = sums[id].map(b => b.n ? b.s / b.n : null);
+    });
+  } else {
+    days.forEach(d => {
+      read[d.date] = depths.map((_, i) => {
+        const v = (d[key] || [])[i];
+        return isNum(v) ? v : null;
+      });
+    });
+  }
   const readId = blockReads.length;
-  blockReads.push({ today: lastKey, n: depths.length, days: read });
+  blockReads.push({ today: lastKey, n: depths.length, days: read, fmt, quarters: water });
   let cells = `<div class="bd"></div>${keys.map((k, j) => ageOf(j) === 0 ? '<div class="btl"><span>Today</span></div>' : `<div class="${old(j).trim()}"></div>`).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
   depths.forEach((depth, i) => {
     cells += `<div class="bd">${inchLabel(depth)}</div>`;
     keys.forEach((k, j) => {
-      const d = byDate.get(k);
-      const v = d && (d.t_avg || [])[i];
-      const style = isNum(v) ? ` style="background:${blockColor(v)}"` : '';
-      const now = ageOf(j) === 0 ? ' bt' : '';
-      const mark = i === 0 && ageOf(j) === 0 ? ' b0' : '';
-      const row0 = i === 0 ? ' d0' : '';
-      cells += `<div class="bc${old(j)}${now}${mark}${row0}" data-d="${k}"${style}></div>`;
+      if (water) {
+        cells += `<div class="bc bq${old(j)}">`;
+        for (let q = 0; q < 4; q++) {
+          const id = k + '|' + q;
+          const v = (read[id] || [])[i];
+          const style = isNum(v) ? ` style="background:${colorOf(v)}"` : '';
+          const isNow = k === todayKey && q === quarterNow;
+          const now = isNow ? ' bt' : '';
+          const mark = i === 0 && isNow ? ' b0' : '';
+          const row0 = i === 0 ? ' d0' : '';
+          cells += `<span class="qq${now}${mark}${row0}" data-d="${id}"${style}></span>`;
+        }
+        cells += '</div>';
+      } else {
+        const d = byDate.get(k);
+        const v = d && (d[key] || [])[i];
+        const style = isNum(v) ? ` style="background:${colorOf(v)}"` : '';
+        const now = ageOf(j) === 0 ? ' bt' : '';
+        const mark = i === 0 && ageOf(j) === 0 ? ' b0' : '';
+        const row0 = i === 0 ? ' d0' : '';
+        cells += `<div class="bc${old(j)}${now}${mark}${row0}" data-d="${k}"${style}></div>`;
+      }
     });
-    const nv = newest && (newest.t_avg || [])[i];
-    cells += `<div class="bv now">${deg(nv)}</div>`;
+    const nv = water ? (read[todayKey + '|' + quarterNow] || [])[i] : (newest && (newest[key] || [])[i]);
+    cells += `<div class="bv now">${fmt(nv)}</div>`;
   });
   cells += `<div class="bd"></div>${keys.map((k, j) => {
     const a = ageOf(j);
@@ -1064,11 +462,12 @@ function blockGrid(site) {
     if (a >= 2 && (day === 1 || (day % 5 === 0 && day <= 25))) return `<div class="bx${old(j)}"><i></i><span>${day}${day === 1 ? `<b>${esc(mon)}</b>` : ''}</span></div>`;
     return `<div class="bx${old(j)}"></div>`;
   }).join('')}<div></div>`;
-  const grad = 'linear-gradient(90deg,' + BLOCK_STOPS.map(([t, c]) => `rgb(${c.join(',')}) ${((t - 20) / 60 * 100).toFixed(1)}%`).join(',') + ')';
-  const ticks = [20, 32, 50, 65, 80].map(t => `<li style="left:${((t - 20) / 60 * 100).toFixed(1)}%">${t}&deg;</li>`).join('');
+  const span = hi - lo;
+  const grad = 'linear-gradient(90deg,' + stops.map(([t, c]) => `rgb(${c.join(',')}) ${((t - lo) / span * 100).toFixed(1)}%`).join(',') + ')';
+  const ticks = marks.map(t => `<li style="left:${((t - lo) / span * 100).toFixed(1)}%">${t}${markUnit}</li>`).join('');
   return `
         <div class="blocks">
-          <div class="blocks-grid" style="--n1:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="Daily average soil temperature by depth">${cells}</div>
+          <div class="blocks-grid${water ? ' quarters' : ''}" style="--n1:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="${aria}">${cells}</div>
           <div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>
         </div>`;
 }
@@ -1101,11 +500,11 @@ function siteCard(site, i) {
         </section>
         <section class="panel panel-days" aria-label="Temperature by day">
           <h3 class="panel-title">Temperature by day</h3>
-          ${blockGrid(site)}
+          ${blockGrid(site, 'temp')}
         </section>
         <section class="panel panel-water" aria-label="Soil Moisture">
           <h3 class="panel-title">Soil Moisture</h3>
-          ${seasonBlock(site, i)}
+          ${blockGrid(site, 'water')}
         </section>
       </div>
     </section>`;
@@ -1132,7 +531,7 @@ function wireBlockHover() {
     const read = blockReads[Number(grid.dataset.read)];
     if (!read) return;
     const blocks = grid.closest('.blocks');
-    const cols = [...grid.querySelectorAll('.bc.d0')];
+    const cols = [...grid.querySelectorAll('.d0')];
     const tip = document.createElement('div');
     tip.className = 'block-tip';
     blocks.appendChild(tip);
@@ -1147,7 +546,7 @@ function wireBlockHover() {
       const width = tip.offsetWidth;
       const gap = 8;
       let left = colR.left - host.left - width - gap;
-      const todayCell = grid.querySelector('.bc.bt.b0');
+      const todayCell = grid.querySelector('.bt.b0');
       const todayRead = grid.querySelector('.bv');
       let limit = host.width - width;
       if (todayCell) limit = Math.min(limit, todayCell.getBoundingClientRect().left - host.left - gap - width);
@@ -1164,8 +563,10 @@ function wireBlockHover() {
       if (key !== active) {
         active = key;
         const avgs = read.days[key] || [];
-        let html = `<div class="block-tip-d">${esc(blockDayLabel(key))}</div>`;
-        for (let i = 0; i < read.n; i++) html += `<div class="block-tip-v">${deg(avgs[i])}</div>`;
+        const parts = read.quarters ? key.split('|') : null;
+        let html = `<div class="block-tip-d">${esc(blockDayLabel(parts ? parts[0] : key))}</div>`;
+        if (parts) html += `<div class="block-tip-r">${esc(QUARTER_LABELS[parts[1]] || '')}</div>`;
+        for (let i = 0; i < read.n; i++) html += `<div class="block-tip-v">${read.fmt(avgs[i])}</div>`;
         tip.innerHTML = html;
         tip.style.setProperty('--rh', getComputedStyle(grid).getPropertyValue('--rh'));
         tip.classList.add('on');
