@@ -138,7 +138,9 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.doesNotMatch(html, /WATER_DEPTHS|FOOT_GROUPS|return sum \/ 3|soil-cut|soilGrain|First foot|0-12/);
   assert.match(html, /Soil Moisture/);
   assert.match(html, /blockGrid\(site, 'water'\)/);
-  assert.match(html, /key = water \? 'w_avg' : 't_avg'/);
+  assert.match(html, /'12-6 AM', '6 AM-12 PM', '12-6 PM', '6 PM-12 AM'/);
+  assert.match(html, /t_avg/);
+  assert.match(html, /water_series/);
   assert.match(html, /WATER_AMBER = '#E0A23B'/);
   assert.match(html, /WATER_STONE = '#DAD6CD'/);
   assert.match(html, /WATER_PAPER = '#F3F1EC'/);
