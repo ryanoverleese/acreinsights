@@ -182,6 +182,26 @@ test("/soiltemps and /updates use the home page stylesheet, nav and footer", () 
   }
 });
 
+test("a 2.5 point rise at 2 inches over 3 hours marks the Chicago day the window ends", () => {
+  const html = read("soiltemps.html");
+  const start = html.indexOf("function rainDays(points)");
+  const end = html.indexOf("\nconst deg", start);
+  assert.ok(start > 0 && end > start);
+  const rainDays = new Function(`
+const TZ = 'America/Chicago';
+const fmtDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const isNum = v => typeof v === 'number' && Number.isFinite(v);
+${html.slice(start, end)}
+return rainDays;`)();
+  const halfHour = (startIso, values) => values.map((w, i) => ({ t: new Date(Date.parse(startIso) + i * 1800000).toISOString(), w: [w] }));
+  assert.deepEqual(rainDays(halfHour("2026-11-28T15:00:00Z", [20, 20, 20, 20, 20, 20, 22.5])), ["2026-11-28"]);
+  assert.deepEqual(rainDays(halfHour("2026-11-28T15:00:00Z", [20, 20, 20, 20, 20, 20, 22.4])), []);
+  assert.deepEqual(rainDays(halfHour("2026-11-29T03:00:00Z", [20, 20, 20, 20, 20, 20, 23])), ["2026-11-29"]);
+  assert.deepEqual(rainDays(halfHour("2026-11-28T15:00:00Z", [30, 30, 30, 30, 30, 30, 27])), []);
+  assert.match(html, /fill="#4C93C9"/);
+  assert.doesNotMatch(html, /Rainfall|rained|rain drop/i);
+});
+
 test("soil_public_sites day cap migration only raises the cap to 366", () => {
   const sql = read("sentek/acre-ops-migrations/20261214230000_soil_public_sites_raise_day_cap.sql");
   const body = sql.replace(/--[^\n]*/g, "");

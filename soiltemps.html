@@ -62,7 +62,7 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 /* Daily block grid: one solid block per depth per day, newest on the right. */
 .blocks { position:relative; padding:28px 0 36px; border-bottom:1px solid var(--line); }
 .blocks-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 16px; }
-.blocks-grid { --n1:59; --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 64px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
+.blocks-grid { --n1:var(--n-desk, 59); --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 64px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
 .blocks-grid .bc.bt { position:relative; border-radius:1px; }
 .blocks-grid .bc.bt.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
 .block-tip { --rh:22px; position:absolute; z-index:3; top:0; left:0; display:none; pointer-events:none; background:#fff; box-shadow:0 0 0 1px var(--line); padding:0 9px; }
@@ -70,8 +70,9 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .block-tip-d { height:var(--rh); margin:0 -9px 3px; padding:0 9px; font-size:13px; line-height:var(--rh); color:#111; font-weight:400; font-synthesis:none; white-space:nowrap; }
 .block-tip-v { height:var(--rh); margin:0 0 3px; font-size:15px; line-height:var(--rh); color:#111; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .block-tip-v:last-child { margin-bottom:0; }
-.blocks-grid .btl { position:relative; overflow:visible; }
+.blocks-grid .btl, .blocks-grid .rd { position:relative; overflow:visible; }
 .blocks-grid .btl span { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:13px; line-height:1; color:#111; font-weight:600; font-synthesis:weight; white-space:nowrap; }
+.blocks-grid .drop { position:absolute; left:50%; top:50%; width:10px; height:13px; transform:translate(-50%,-50%); display:block; pointer-events:none; }
 .blocks-grid .bv.now { color:#111; font-weight:600; font-synthesis:weight; }
 .blocks-grid .bd { font-size:13px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; align-self:center; text-align:right; padding-right:8px; white-space:nowrap; }
 .blocks-grid .bc { background:#f1f2f4; border-radius:1px; }
@@ -124,8 +125,9 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .site-body .blocks { order:1; padding:20px 0; border-bottom:0; border-top:1px solid var(--line); }
   .site-body .season { order:2; }
   .site-body .depths { order:3; width:100%; max-width:none; }
-  .blocks-grid { --n1:13; --rh:24px; grid-template-columns:36px repeat(var(--n1),minmax(0,1fr)) minmax(0,1.8fr) 60px; gap:3px; }
+  .blocks-grid { --n1:min(13, var(--n-desk, 13)); --rh:24px; grid-template-columns:36px repeat(var(--n1),minmax(0,1fr)) minmax(0,1.8fr) 60px; gap:3px; }
   .blocks-grid .o, .blocks-grid.quarters .bc.bq.o { display:none; }
+  .blocks-grid .drop { width:8px; height:11px; }
   .blocks-grid .bd { padding-right:6px; }
   .blocks-grid .bv,.blocks-grid .bh { padding-left:8px; }
   .blocks-key { margin-left:39px; width:200px; }
@@ -241,6 +243,20 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
+const RAIN_DROP = '<svg class="drop" viewBox="0 0 12 16" aria-hidden="true"><path fill="#4C93C9" d="M6 .8C6 .8 1.2 7 1.2 10.3a4.8 4.8 0 0 0 9.6 0C10.8 7 6 .8 6 .8z"/></svg>';
+function rainDays(points) {
+  const series = (points || []).filter(p => p && p.t).slice().sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+  const out = [];
+  const seen = {};
+  for (let i = 6; i < series.length; i++) {
+    const end = series[i], start = series[i - 6];
+    const w1 = (end.w || [])[0], w0 = (start.w || [])[0];
+    if (!isNum(w1) || !isNum(w0) || w1 - w0 < 2.5) continue;
+    const day = fmtDayKey.format(new Date(end.t));
+    if (!seen[day]) { seen[day] = 1; out.push(day); }
+  }
+  return out;
+}
 const deg = v => isNum(v) ? Math.round(v) + '&deg;' : '&ndash;';
 const pct = v => isNum(v) ? v.toFixed(1) + '%' : '&ndash;';
 const ct = iso => fmtTime.format(new Date(iso)) + ' CT';
@@ -448,7 +464,12 @@ function blockGrid(site, kind) {
   }
   const readId = blockReads.length;
   blockReads.push({ today: lastKey, n: depths.length, days: read, fmt, quarters: water, latestKey: water ? todayKey + '|' + quarterNow : null });
-  let cells = `<div class="bd"></div>${keys.map((k, j) => ageOf(j) === 0 ? '<div class="btl"><span>Today</span></div>' : `<div class="${old(j).trim()}"></div>`).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
+  const rainy = new Set(water ? rainDays(((site.water_series || {}).points) || []) : []);
+  let cells = `<div class="bd"></div>${keys.map((k, j) => {
+    const drop = rainy.has(k) ? RAIN_DROP : '';
+    const cls = [ageOf(j) === 0 ? 'btl' : '', old(j).trim(), drop ? 'rd' : ''].filter(Boolean).join(' ');
+    return `<div class="${cls}">${drop}${ageOf(j) === 0 ? '<span>Today</span>' : ''}</div>`;
+  }).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
   depths.forEach((depth, i) => {
     cells += `<div class="bd">${inchLabel(depth)}</div>`;
     keys.forEach((k, j) => {
@@ -495,7 +516,7 @@ function blockGrid(site, kind) {
     : `<div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>`;
   return `
         <div class="blocks">
-          <div class="blocks-grid${water ? ' quarters' : ''}" style="--n1:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="${aria}">${cells}</div>
+          <div class="blocks-grid${water ? ' quarters' : ''}" style="--n-desk:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="${aria}">${cells}</div>
           ${legend}
         </div>`;
 }
