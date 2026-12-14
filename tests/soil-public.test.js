@@ -70,7 +70,7 @@ test("reads the public-only RPC with the env key and returns display fields only
     assert.equal(calls.length, 2);
     assert.match(calls[0].url, /\/rest\/v1\/rpc\/soil_public_sites$/);
     assert.match(calls[1].url, /\/rest\/v1\/rpc\/soil_public_season$/);
-    assert.equal(JSON.parse(calls[0].options.body).p_days, 14);
+    assert.equal(JSON.parse(calls[0].options.body).p_days, 366);
     assert.equal(JSON.parse(calls[1].options.body).p_days, 400);
     assert.equal(calls[0].options.headers.apikey, "publishable-key-for-tests");
     assert.match(r.headers["Cache-Control"], /public, max-age=600/);
@@ -133,7 +133,7 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.match(html, /stat-l">Low/);
   assert.doesNotMatch(html, /7-day average|2&Prime;&ndash;6&Prime;/);
   assert.match(html, /<div class="no-data">Coming soon<\/div>/);
-  assert.match(html, /DATA_START = '2026-11-25T06:00:00Z'/);
+  assert.match(html, /DATA_START = '2026-11-24T06:00:00Z'/);
   assert.doesNotMatch(html, /25\.4/);
   assert.doesNotMatch(html, /WATER_DEPTHS|FOOT_GROUPS|return sum \/ 3|soil-cut|soilGrain|First foot|0-12/);
   assert.match(html, /Soil Moisture/);
@@ -180,6 +180,15 @@ test("/soiltemps and /updates use the home page stylesheet, nav and footer", () 
     assert.match(html, /<script src="\/assets\/nav\.js" defer><\/script>/, file);
     assert.doesNotMatch(html, /fonts\.googleapis|gradient/i, file);
   }
+});
+
+test("soil_public_sites day cap migration only raises the cap to 366", () => {
+  const sql = read("sentek/acre-ops-migrations/20261214230000_soil_public_sites_raise_day_cap.sql");
+  const body = sql.replace(/--[^\n]*/g, "");
+  assert.match(body, /create or replace function public\.soil_public_sites\(p_days integer default 7\)/);
+  assert.match(body, /least\(greatest\(coalesce\(p_days, 7\), 1\), 366\)/);
+  assert.doesNotMatch(body, /, 14\)/);
+  assert.doesNotMatch(body, /create or replace function public\.soil_ingest|create table|alter table|insert into public\.soil_loggers/i);
 });
 
 test("season SQL is a new public read function and does not change ingest", () => {

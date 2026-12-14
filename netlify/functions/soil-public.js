@@ -1,15 +1,16 @@
 // Public, read-only soil probe data for /soiltemps.
 //
 // Returns only what the page displays: site name, general location label, last
-// reading time, temperature (°F) and water (%vol) by depth (inches), a 7-day
-// water series, and daily season averages with high/low (when
+// reading time, temperature (°F) and water (%vol) by depth (inches), a water
+// series covering the season (capped at 366 days, matching soil_public_sites),
+// and daily season averages with high/low (when
 // public.soil_public_season is available). The database only returns loggers
 // marked active AND public; this function whitelists the fields again so
 // nothing else can leak. The key comes from Netlify env and never reaches the
 // browser. Responses are cached for 10 minutes.
 
 const DEFAULT_SUPABASE_URL = "https://junawlttpyztjlnbmvcb.supabase.co";
-const DAYS = 14;
+const DAYS = 366;
 const SEASON_DAYS = 400;
 
 const baseHeaders = {

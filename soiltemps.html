@@ -233,7 +233,7 @@ table.depths-list td .d { display:inline-block; width:4ch; text-align:right; fon
 const TZ = 'America/Chicago';
 const fmtTime = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const fmtDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
-const DATA_START = '2026-11-25T06:00:00Z';
+const DATA_START = '2026-11-24T06:00:00Z';
 const DATA_START_MS = Date.parse(DATA_START);
 function startDayKey() { return fmtDayKey.format(new Date(DATA_START_MS)); }
 
