@@ -72,7 +72,11 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .block-tip-v:last-child { margin-bottom:0; }
 .blocks-grid .btl, .blocks-grid .rd { position:relative; overflow:visible; }
 .blocks-grid .btl span { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:13px; line-height:1; color:#111; font-weight:600; font-synthesis:weight; white-space:nowrap; }
-.blocks-grid .drop { position:absolute; left:50%; top:50%; width:10px; height:13px; transform:translate(-50%,-50%); display:block; pointer-events:none; }
+.blocks-grid .drop { position:absolute; bottom:1px; width:10px; height:13px; transform:translateX(-50%); display:block; pointer-events:none; }
+.blocks-grid .drop.q0 { left:12.5%; }
+.blocks-grid .drop.q1 { left:37.5%; }
+.blocks-grid .drop.q2 { left:62.5%; }
+.blocks-grid .drop.q3 { left:87.5%; }
 .blocks-grid .bv.now { color:#111; font-weight:600; font-synthesis:weight; }
 .blocks-grid .bd { font-size:13px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; align-self:center; text-align:right; padding-right:8px; white-space:nowrap; }
 .blocks-grid .bc { background:#f1f2f4; border-radius:1px; }
@@ -244,17 +248,35 @@ function esc(s) {
 }
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const RAIN_DROP = '<svg class="drop" viewBox="0 0 12 16" aria-hidden="true"><path fill="#4C93C9" d="M6 .8C6 .8 1.2 7 1.2 10.3a4.8 4.8 0 0 0 9.6 0C10.8 7 6 .8 6 .8z"/></svg>';
-function rainDays(points) {
+function rainBlocks(points) {
   const series = (points || []).filter(p => p && p.t).slice().sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+  const blockOf = iso => fmtDayKey.format(new Date(iso)) + '|' + chicagoQuarter(iso);
+  const hits = [];
+  for (let i = 6; i < series.length; i++) {
+    const w1 = (series[i].w || [])[0], w0 = (series[i - 6].w || [])[0];
+    if (!isNum(w1) || !isNum(w0) || w1 - w0 < 2.5) continue;
+    hits.push(i);
+  }
   const out = [];
   const seen = {};
-  for (let i = 6; i < series.length; i++) {
-    const end = series[i], start = series[i - 6];
-    const w1 = (end.w || [])[0], w0 = (start.w || [])[0];
-    if (!isNum(w1) || !isNum(w0) || w1 - w0 < 2.5) continue;
-    const day = fmtDayKey.format(new Date(end.t));
-    if (!seen[day]) { seen[day] = 1; out.push(day); }
-  }
+  const groups = [];
+  hits.forEach(i => {
+    const g = groups[groups.length - 1];
+    if (g && i === g[g.length - 1] + 1) g.push(i);
+    else groups.push([i]);
+  });
+  groups.forEach(g => {
+    const gain = {};
+    for (let j = g[0] - 5; j <= g[g.length - 1]; j++) {
+      const a = (series[j - 1].w || [])[0], b = (series[j].w || [])[0];
+      if (!isNum(a) || !isNum(b) || b <= a) continue;
+      const key = blockOf(series[j].t);
+      gain[key] = (gain[key] || 0) + (b - a);
+    }
+    let best = blockOf(series[g[g.length - 1]].t), bestG = -1;
+    Object.keys(gain).forEach(key => { if (gain[key] > bestG) { bestG = gain[key]; best = key; } });
+    if (!seen[best]) { seen[best] = 1; out.push(best); }
+  });
   return out;
 }
 const deg = v => isNum(v) ? Math.round(v) + '&deg;' : '&ndash;';
@@ -464,11 +486,15 @@ function blockGrid(site, kind) {
   }
   const readId = blockReads.length;
   blockReads.push({ today: lastKey, n: depths.length, days: read, fmt, quarters: water, latestKey: water ? todayKey + '|' + quarterNow : null });
-  const rainy = new Set(water ? rainDays(((site.water_series || {}).points) || []) : []);
+  const rainAt = {};
+  if (water) rainBlocks(((site.water_series || {}).points) || []).forEach(id => {
+    const parts = id.split('|');
+    (rainAt[parts[0]] = rainAt[parts[0]] || []).push(parts[1]);
+  });
   let cells = `<div class="bd"></div>${keys.map((k, j) => {
-    const drop = rainy.has(k) ? RAIN_DROP : '';
-    const cls = [ageOf(j) === 0 ? 'btl' : '', old(j).trim(), drop ? 'rd' : ''].filter(Boolean).join(' ');
-    return `<div class="${cls}">${drop}${ageOf(j) === 0 ? '<span>Today</span>' : ''}</div>`;
+    const drops = (rainAt[k] || []).map(q => RAIN_DROP.replace('class="drop"', `class="drop q${q}"`)).join('');
+    const cls = [ageOf(j) === 0 ? 'btl' : '', old(j).trim(), drops ? 'rd' : ''].filter(Boolean).join(' ');
+    return `<div class="${cls}">${drops}${ageOf(j) === 0 ? '<span>Today</span>' : ''}</div>`;
   }).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
   depths.forEach((depth, i) => {
     cells += `<div class="bd">${inchLabel(depth)}</div>`;

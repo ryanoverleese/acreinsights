@@ -182,22 +182,31 @@ test("/soiltemps and /updates use the home page stylesheet, nav and footer", () 
   }
 });
 
-test("a 2.5 point rise at 2 inches over 3 hours marks the Chicago day the window ends", () => {
+test("a 2.5 point rise at 2 inches over 3 hours marks the block where that rise happened", () => {
   const html = read("soiltemps.html");
-  const start = html.indexOf("function rainDays(points)");
+  const start = html.indexOf("function rainBlocks(points)");
   const end = html.indexOf("\nconst deg", start);
   assert.ok(start > 0 && end > start);
-  const rainDays = new Function(`
+  const rainBlocks = new Function(`
 const TZ = 'America/Chicago';
 const fmtDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
+function chicagoHour(iso) {
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+  const part = fmt.formatToParts(new Date(iso)).find(p => p.type === 'hour');
+  const h = part ? Number(part.value) : 0;
+  return h === 24 ? 0 : h;
+}
+function chicagoQuarter(iso) { return Math.floor(chicagoHour(iso) / 6); }
 ${html.slice(start, end)}
-return rainDays;`)();
+return rainBlocks;`)();
   const halfHour = (startIso, values) => values.map((w, i) => ({ t: new Date(Date.parse(startIso) + i * 1800000).toISOString(), w: [w] }));
-  assert.deepEqual(rainDays(halfHour("2026-11-28T15:00:00Z", [20, 20, 20, 20, 20, 20, 22.5])), ["2026-11-28"]);
-  assert.deepEqual(rainDays(halfHour("2026-11-28T15:00:00Z", [20, 20, 20, 20, 20, 20, 22.4])), []);
-  assert.deepEqual(rainDays(halfHour("2026-11-29T03:00:00Z", [20, 20, 20, 20, 20, 20, 23])), ["2026-11-29"]);
-  assert.deepEqual(rainDays(halfHour("2026-11-28T15:00:00Z", [30, 30, 30, 30, 30, 30, 27])), []);
+  assert.deepEqual(rainBlocks(halfHour("2026-11-29T00:00:00Z", [20, 20, 20, 20, 20, 20, 22.5])), ["2026-11-28|3"]);
+  assert.deepEqual(rainBlocks(halfHour("2026-11-29T00:00:00Z", [20, 20, 20, 20, 20, 20, 22.4])), []);
+  assert.deepEqual(rainBlocks(halfHour("2026-11-29T00:00:00Z", [30, 30, 30, 30, 30, 30, 27])), []);
+  assert.deepEqual(rainBlocks(halfHour("2026-12-03T09:00:00Z", [20, 20, 20, 20, 20, 20, 24])), ["2026-12-03|1"]);
+  const across = [20, 20, 20, 20, 20, 20, 24, 28, 30, 31, 31.2, 31.4];
+  assert.deepEqual(rainBlocks(halfHour("2026-11-29T00:30:00Z", across)), ["2026-11-28|3"]);
   assert.match(html, /fill="#4C93C9"/);
   assert.doesNotMatch(html, /Rainfall|rained|rain drop/i);
 });
