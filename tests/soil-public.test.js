@@ -138,7 +138,8 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.doesNotMatch(html, /WATER_DEPTHS|FOOT_GROUPS|return sum \/ 3|soil-cut|soilGrain|First foot|0-12/);
   assert.match(html, /Soil Moisture/);
   assert.match(html, /blockGrid\(site, 'water'\)/);
-  assert.match(html, /'12-6 AM', '6 AM-12 PM', '12-6 PM', '6 PM-12 AM'/);
+  assert.match(html, /const key = water \? 'w_avg' : 't_avg'/);
+  assert.doesNotMatch(html, /chicagoQuarter|QUARTER_LABELS/);
   assert.match(html, /t_avg/);
   assert.match(html, /water_series/);
   assert.match(html, /WATER_AMBER = '#E0A23B'/);
@@ -146,7 +147,11 @@ test("/soiltemps reads /api/soil, not soil_temp.json, and carries no database ke
   assert.match(html, /WATER_PAPER = '#F3F1EC'/);
   assert.match(html, /WATER_SKY = '#4C93C9'/);
   assert.match(html, /WATER_INDIGO = '#3B4FD2'/);
-  assert.match(html, /marks = water \? \[10, 20, 30, 40, 50\]/);
+  assert.match(html, /WATER_TOP_TICKS = \[20, 25, 30, 35, 40\]/);
+  assert.match(html, /WATER_DEEP_TICKS = \[10, 20, 30, 40, 50\]/);
+  assert.match(html, /TOP_STOPS = \[\[20, rgbOf\(WATER_AMBER\)\], \[26, rgbOf\(WATER_STONE\)\], \[28, rgbOf\(WATER_PAPER\)\], \[34, rgbOf\(WATER_SKY\)\], \[40, rgbOf\(WATER_INDIGO\)\]\]/);
+  assert.match(html, /Top foot/);
+  assert.match(html, /14&ndash;33<span class="unit">&Prime;<\/span>/);
   assert.doesNotMatch(html, /Soil water, last 7 days/);
   assert.doesNotMatch(html, /Soil temp at /);
   assert.match(html, />Temp<\/th>/);
