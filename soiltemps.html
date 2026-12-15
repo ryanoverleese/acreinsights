@@ -96,15 +96,6 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .blocks-key .bar { height:6px; border-radius:1px; }
 .blocks-key ol { position:relative; list-style:none; height:16px; margin:4px 0 0; padding:0; }
 .blocks-key li { position:absolute; transform:translateX(-50%); font-size:12px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; }
-.blocks-keys { display:flex; flex-direction:column; gap:8px; margin-top:16px; margin-left:47px; width:min(100% - 47px, 380px); }
-.blocks-keys .key-row { display:grid; grid-template-columns:4.6rem minmax(0,1fr); column-gap:8px; align-items:start; }
-.blocks-keys .key-name { font-size:12px; line-height:1; position:relative; top:-3px; color:#666; text-align:right; font-weight:400; font-synthesis:none; white-space:nowrap; }
-.blocks-keys .key-scale { min-width:0; }
-.blocks-keys .bar { height:6px; border-radius:1px; }
-.blocks-keys ol { position:relative; list-style:none; height:16px; margin:3px 0 0; padding:0; }
-.blocks-keys li { position:absolute; top:0; transform:translateX(-50%); font-size:11px; line-height:1.2; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.blocks-keys li:first-child { transform:translateX(0); }
-.blocks-keys li:last-child { transform:translateX(-100%); }
 
 /* Phone: stacked layout with the same hairline rhythm as the wide dashboard. */
 @media(max-width:768px) {
@@ -135,9 +126,6 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .blocks-grid .bd { padding-right:6px; }
   .blocks-grid .bv,.blocks-grid .bh { padding-left:8px; }
   .blocks-key { margin-left:39px; width:200px; }
-  .blocks-keys { margin-left:0; width:100%; gap:6px; }
-  .blocks-keys .key-row { grid-template-columns:4.2rem minmax(0,1fr); column-gap:6px; }
-  .blocks-keys .key-name, .blocks-keys li { font-size:11px; }
   .depths-phone { display:table; width:100%; border-top:1px solid var(--line); }
   .depths-wide { display:none; }
   .depths thead { border-bottom:1px solid var(--line); }
@@ -392,13 +380,11 @@ function blockColor(v) {
   }
   return 'rgb(160,31,31)';
 }
-// Dry amber, a Paper/Stone middle, then sky into indigo. Top foot clamps to 20–40%; deeper rows stay 10–50%.
-const WATER_AMBER = '#E0A23B', WATER_STONE = '#DAD6CD', WATER_PAPER = '#F3F1EC', WATER_SKY = '#4C93C9', WATER_INDIGO = '#3B4FD2';
+// One scale for every depth. Amber at 20% and below, navy at 50% and above.
+const WATER_AMBER = '#E0A23B', WATER_STONE = '#DAD6CD', WATER_PAPER = '#F3F1EC', WATER_SKY = '#4C93C9', WATER_INDIGO = '#3B4FD2', WATER_NAVY = '#1E2A7A';
 function rgbOf(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
-const WATER_STOPS = [[10, rgbOf(WATER_AMBER)], [28, rgbOf(WATER_STONE)], [32, rgbOf(WATER_PAPER)], [40, rgbOf(WATER_SKY)], [50, rgbOf(WATER_INDIGO)]];
-const TOP_STOPS = [[20, rgbOf(WATER_AMBER)], [26, rgbOf(WATER_STONE)], [28, rgbOf(WATER_PAPER)], [34, rgbOf(WATER_SKY)], [40, rgbOf(WATER_INDIGO)]];
-const WATER_DEEP_TICKS = [10, 20, 30, 40, 50];
-const WATER_TOP_TICKS = [20, 25, 30, 35, 40];
+const WATER_STOPS = [[20, rgbOf(WATER_AMBER)], [26, rgbOf(WATER_STONE)], [28, rgbOf(WATER_PAPER)], [34, rgbOf(WATER_SKY)], [40, rgbOf(WATER_INDIGO)], [50, rgbOf(WATER_NAVY)]];
+const WATER_TICKS = [20, 30, 40, 50];
 function rampColor(stops, lo, hi, v) {
   const t = Math.max(lo, Math.min(hi, v));
   for (let k = 1; k < stops.length; k++) {
@@ -411,8 +397,8 @@ function rampColor(stops, lo, hi, v) {
   const last = stops[stops.length - 1][1];
   return 'rgb(' + last.join(',') + ')';
 }
-function waterColor(depth, v) {
-  return depth <= 10 ? rampColor(TOP_STOPS, 20, 40, v) : rampColor(WATER_STOPS, 10, 50, v);
+function waterColor(v) {
+  return rampColor(WATER_STOPS, 20, 50, v);
 }
 const QUARTER_LABELS = ['12-6 AM', '6 AM-12 PM', '12-6 PM', '6 PM-12 AM'];
 const fmtHour23 = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
@@ -436,8 +422,8 @@ function blockGrid(site, kind) {
   const colorOf = water ? waterColor : blockColor;
   const fmt = water ? pct : deg;
   const stops = water ? WATER_STOPS : BLOCK_STOPS;
-  const lo = water ? 10 : 20, hi = water ? 50 : 80;
-  const marks = water ? [10, 20, 30, 40, 50] : [20, 32, 50, 65, 80];
+  const lo = 20, hi = water ? 50 : 80;
+  const marks = water ? WATER_TICKS : [20, 32, 50, 65, 80];
   const markUnit = water ? '%' : '&deg;';
   const aria = water ? 'Daily average soil moisture by depth' : 'Daily average soil temperature by depth';
   const season = site.season || {};
@@ -504,7 +490,7 @@ function blockGrid(site, kind) {
         for (let q = 0; q < 4; q++) {
           const id = k + '|' + q;
           const v = (read[id] || [])[i];
-          const style = isNum(v) ? ` style="background:${waterColor(depth, v)}"` : '';
+          const style = isNum(v) ? ` style="background:${waterColor(v)}"` : '';
           const isNow = k === todayKey && q === quarterNow;
           const now = isNow ? ' bt' : '';
           const mark = i === 0 && isNow ? ' b0' : '';
@@ -537,20 +523,11 @@ function blockGrid(site, kind) {
   const span = hi - lo;
   const grad = 'linear-gradient(90deg,' + stops.map(([t, c]) => `rgb(${c.join(',')}) ${((t - lo) / span * 100).toFixed(1)}%`).join(',') + ')';
   const ticks = marks.map(t => `<li style="left:${((t - lo) / span * 100).toFixed(1)}%">${t}${markUnit}</li>`).join('');
-  const legend = water
-    ? `<div class="blocks-keys">${scaleKey('Top foot', TOP_STOPS, 20, 40, WATER_TOP_TICKS, '%')}${scaleKey('14&ndash;33<span class="unit">&Prime;</span>', WATER_STOPS, 10, 50, WATER_DEEP_TICKS, '%')}</div>`
-    : `<div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>`;
   return `
         <div class="blocks">
           <div class="blocks-grid${water ? ' quarters' : ''}" style="--n-desk:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="${aria}">${cells}</div>
-          ${legend}
+          <div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>
         </div>`;
-}
-function scaleKey(name, stops, lo, hi, marks, unit) {
-  const span = hi - lo;
-  const grad = 'linear-gradient(90deg,' + stops.map(([t, c]) => `rgb(${c.join(',')}) ${((t - lo) / span * 100).toFixed(1)}%`).join(',') + ')';
-  const ticks = marks.map(t => `<li style="left:${((t - lo) / span * 100).toFixed(1)}%">${t}${unit}</li>`).join('');
-  return `<div class="key-row"><span class="key-name">${name}</span><div class="key-scale"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div></div>`;
 }
 
 function siteCard(site, i) {
