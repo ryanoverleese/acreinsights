@@ -59,43 +59,186 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .chart-empty { font-size:15px; color:var(--gray-2); }
 .loading,.no-data { padding:26px 0 80px; color:var(--gray-2); border-top:1px solid var(--line); }
 .ct { padding-bottom:90px; }
-/* Daily block grid: one solid block per depth per day, newest on the right. */
-.blocks { position:relative; padding:28px 0 36px; border-bottom:1px solid var(--line); }
+/* Daily block grid: scroll sideways, newest on the right, readout pinned beside it. */
+.blocks { position:relative; padding:28px 0 36px; border-bottom:1px solid var(--line); font-family:inherit; }
 .blocks-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 16px; }
-.blocks-grid { --n1:var(--n-desk, 59); --rh:22px; display:grid; grid-template-columns:44px repeat(var(--n1),minmax(0,1fr)) minmax(0,2fr) 64px; grid-auto-rows:var(--rh); gap:3px; align-items:stretch; padding-bottom:18px; }
-.blocks-grid .bc.bt { position:relative; border-radius:1px; }
-.blocks-grid .bc.bt.b0::after { content:""; position:absolute; left:-4px; right:-4px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; }
-.block-tip { --rh:22px; position:absolute; z-index:3; top:0; left:0; display:none; pointer-events:none; background:#fff; box-shadow:0 0 0 1px var(--line); padding:0 9px; }
-.block-tip.on { display:block; }
-.block-tip-d { height:var(--rh); margin:0 -9px 3px; padding:0 9px; font-size:13px; line-height:var(--rh); color:#111; font-weight:400; font-synthesis:none; white-space:nowrap; }
-.block-tip-v { height:var(--rh); margin:0 0 3px; font-size:15px; line-height:var(--rh); color:#111; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.block-tip-v:last-child { margin-bottom:0; }
-.blocks-grid .btl, .blocks-grid .rd { position:relative; overflow:visible; }
-.blocks-grid .btl span { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:13px; line-height:1; color:#111; font-weight:600; font-synthesis:weight; white-space:nowrap; }
-.blocks-grid .drop { position:absolute; bottom:1px; width:10px; height:13px; transform:translateX(-50%); display:block; pointer-events:none; }
-.blocks-grid .drop.q0 { left:12.5%; }
-.blocks-grid .drop.q1 { left:37.5%; }
-.blocks-grid .drop.q2 { left:62.5%; }
-.blocks-grid .drop.q3 { left:87.5%; }
-.blocks-grid .bv.now { color:#111; font-weight:600; font-synthesis:weight; }
-.blocks-grid .bd { font-size:13px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; align-self:center; text-align:right; padding-right:8px; white-space:nowrap; }
-.blocks-grid .bc { background:#f1f2f4; border-radius:1px; }
-.blocks-grid.quarters .bc.bq { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:transparent; border-radius:0; min-width:0; }
-.blocks-grid.quarters .qq { background:#f1f2f4; border-radius:1px; min-width:0; position:relative; }
-.blocks-grid.quarters .qq.bt.b0::after { content:""; position:absolute; left:-2px; right:-2px; top:-4px; height:calc(9 * var(--rh) + 8 * 3px + 8px); border:1.5px solid #222; border-radius:2px; pointer-events:none; z-index:2; }
-.block-tip-r { height:var(--rh); margin:-3px -9px 3px; padding:0 9px; font-size:13px; line-height:var(--rh); color:#666; font-weight:400; font-synthesis:none; white-space:nowrap; }
-.blocks-grid .bv { font-size:15px; color:#222; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; align-self:center; padding-left:10px; white-space:nowrap; }
-.blocks-grid .bx { position:relative; font-size:12px; line-height:1.15; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:visible; }
-.blocks-grid .bx i { position:absolute; top:0; left:50%; width:1px; height:4px; margin-left:-.5px; background:#9aa1a8; }
-.blocks-grid .bx span { position:absolute; top:7px; left:50%; transform:translateX(-50%); text-align:center; }
-.blocks-grid .bx b { display:block; font-weight:400; color:#888; }
-.blocks-grid .bx.bxt span { color:#111; font-weight:600; font-synthesis:weight; }
-.blocks-grid .bx.bxt b { color:#666; font-weight:400; font-synthesis:none; }
-.blocks-grid .bh { font-size:13px; color:#666; font-weight:400; font-synthesis:none; align-self:end; padding-left:10px; white-space:nowrap; }
-.blocks-key { display:flex; align-items:center; gap:0; margin-top:22px; margin-left:47px; width:240px; flex-direction:column; align-items:stretch; }
+.soil-frame {
+  --dw:18px;
+  --rh:22px;
+  --rows:9;
+  display:flex;
+  align-items:flex-start;
+  font-family:inherit;
+}
+.soil-scroll {
+  flex:1 1 auto;
+  min-width:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  margin:0;
+  scroll-snap-type:x mandatory;
+  scroll-padding-right:3px;
+}
+.soil-scroll::-webkit-scrollbar { display:none; }
+.soil-grid {
+  display:grid;
+  grid-template-columns:32px repeat(var(--n), minmax(var(--dw), 1fr));
+  grid-auto-rows:var(--rh);
+  gap:3px;
+  width:max(100%, calc(32px + var(--n) * var(--dw) + var(--n) * 3px + 3px));
+  padding-top:22px;
+  padding-right:3px;
+  padding-bottom:30px;
+  align-items:stretch;
+  font-family:inherit;
+}
+.soil-pin {
+  flex:0 0 52px;
+  display:grid;
+  grid-auto-rows:var(--rh);
+  gap:3px;
+  box-sizing:border-box;
+  padding:22px 0 30px 8px;
+  background:#fff;
+  font-family:inherit;
+}
+.soil-grid .soil-bd {
+  position:sticky;
+  left:0;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  background:#fff;
+  font-size:12px;
+  color:#666;
+  font-weight:400;
+  font-synthesis:none;
+  font-variant-numeric:tabular-nums;
+  padding-right:6px;
+  white-space:nowrap;
+  box-shadow:-16px 0 0 #fff, 2px 0 0 #fff;
+}
+.soil-pin .soil-bv,
+.soil-pin .soil-bh {
+  display:flex;
+  align-items:center;
+  background:#fff;
+  white-space:nowrap;
+  font-family:inherit;
+}
+.soil-pin .soil-bv {
+  font-size:13px;
+  font-weight:600;
+  font-synthesis:weight;
+  color:#111;
+  font-variant-numeric:tabular-nums;
+}
+.soil-pin .soil-bh { font-size:12px; color:#666; font-weight:400; font-synthesis:none; align-self:end; }
+.soil-bc { background:#f1f2f4; border-radius:1px; position:relative; min-width:0; }
+.soil-snap { scroll-snap-align:end; }
+.soil-bc.is-today { position:relative; }
+.soil-bc.is-mark::after {
+  content:"";
+  position:absolute;
+  left:-2px;
+  right:-2px;
+  top:-4px;
+  height:calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
+  border:1.5px solid #222;
+  border-radius:2px;
+  pointer-events:none;
+  z-index:2;
+}
+.soil-btl, .soil-rd { position:relative; overflow:visible; }
+.soil-btl span {
+  position:absolute;
+  right:0;
+  bottom:5px;
+  font-size:12px;
+  line-height:1;
+  color:#111;
+  font-weight:600;
+  font-synthesis:weight;
+  white-space:nowrap;
+}
+.soil-drop {
+  position:absolute;
+  bottom:1px;
+  width:8px;
+  height:11px;
+  transform:translateX(-50%);
+  display:block;
+  pointer-events:none;
+}
+.soil-drop.soil-q0 { left:12.5%; }
+.soil-drop.soil-q1 { left:37.5%; }
+.soil-drop.soil-q2 { left:62.5%; }
+.soil-drop.soil-q3 { left:87.5%; }
+.soil-grid.is-quarters .soil-bq {
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:1px;
+  background:transparent;
+  border-radius:0;
+}
+.soil-qq { background:#f1f2f4; border-radius:1px; min-width:0; position:relative; }
+.soil-qq.is-mark::after {
+  content:"";
+  position:absolute;
+  left:-2px;
+  right:-2px;
+  top:-4px;
+  height:calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
+  border:1.5px solid #222;
+  border-radius:2px;
+  pointer-events:none;
+  z-index:2;
+}
+.soil-bx {
+  position:relative;
+  font-size:11px;
+  line-height:1.15;
+  color:#666;
+  font-weight:400;
+  font-synthesis:none;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:visible;
+}
+.soil-bx i {
+  position:absolute;
+  top:0;
+  left:50%;
+  width:1px;
+  height:4px;
+  margin-left:-0.5px;
+  background:#9aa1a8;
+}
+.soil-bx span {
+  position:absolute;
+  top:7px;
+  left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+}
+.soil-bx b { display:block; font-weight:400; color:#888; }
+.soil-bx.is-start span { left:0; transform:none; text-align:left; }
+.soil-bx.is-today span { color:#111; font-weight:600; font-synthesis:weight; }
+.soil-bx.is-today b { color:#666; }
+.blocks-key { display:flex; align-items:center; gap:0; margin-top:4px; margin-left:32px; width:200px; flex-direction:column; align-items:stretch; font-family:inherit; }
 .blocks-key .bar { height:6px; border-radius:1px; }
 .blocks-key ol { position:relative; list-style:none; height:16px; margin:4px 0 0; padding:0; }
 .blocks-key li { position:absolute; transform:translateX(-50%); font-size:12px; color:#666; font-weight:400; font-synthesis:none; font-variant-numeric:tabular-nums; }
+@media (min-width:1024px) {
+  .soil-scroll { scrollbar-width:thin; }
+  .soil-grid .soil-bd { font-size:13px; }
+  .soil-pin .soil-bv { font-size:14px; }
+  .blocks-key { width:240px; }
+}
 
 /* Phone: stacked layout with the same hairline rhythm as the wide dashboard. */
 @media(max-width:768px) {
@@ -120,12 +263,7 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   .site-body .blocks { order:1; padding:20px 0; border-bottom:0; border-top:1px solid var(--line); }
   .site-body .season { order:2; }
   .site-body .depths { order:3; width:100%; max-width:none; }
-  .blocks-grid { --n1:min(13, var(--n-desk, 13)); --rh:24px; grid-template-columns:36px repeat(var(--n1),minmax(0,1fr)) minmax(0,1.8fr) 60px; gap:3px; }
-  .blocks-grid .o, .blocks-grid.quarters .bc.bq.o { display:none; }
-  .blocks-grid .drop { width:8px; height:11px; }
-  .blocks-grid .bd { padding-right:6px; }
-  .blocks-grid .bv,.blocks-grid .bh { padding-left:8px; }
-  .blocks-key { margin-left:39px; width:200px; }
+  .blocks-key { margin-left:32px; width:200px; }
   .depths-phone { display:table; width:100%; border-top:1px solid var(--line); }
   .depths-wide { display:none; }
   .depths thead { border-bottom:1px solid var(--line); }
@@ -149,7 +287,7 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .site-head { border-bottom:0; padding-bottom:0; }
 .panels { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; margin-top:24px; align-items:stretch; }
 .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:22px 28px 26px; min-width:0; }
-.panel-days,.panel-water { grid-column:1 / -1; }
+.panel-days,.panel-water { min-width:0; }
 h3.panel-title { font-size:18px; line-height:1.2; color:#222; font-weight:600; font-synthesis:weight; margin:0 0 18px; letter-spacing:0; }
 .panel .soil-summary { padding:0; border:0; }
 .panel .blocks { padding:0; border:0; }
@@ -235,7 +373,7 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
-const RAIN_DROP = '<svg class="drop" viewBox="0 0 12 16" aria-hidden="true"><path fill="#4C93C9" d="M6 .8C6 .8 1.2 7 1.2 10.3a4.8 4.8 0 0 0 9.6 0C10.8 7 6 .8 6 .8z"/></svg>';
+const RAIN_DROP = '<svg class="soil-drop" viewBox="0 0 12 16" aria-hidden="true"><path fill="#4C93C9" d="M6 .8C6 .8 1.2 7 1.2 10.3a4.8 4.8 0 0 0 9.6 0C10.8 7 6 .8 6 .8z"/></svg>';
 function rainBlocks(points) {
   const series = (points || []).filter(p => p && p.t).slice().sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
   const blockOf = iso => fmtDayKey.format(new Date(iso)) + '|' + chicagoQuarter(iso);
@@ -367,7 +505,6 @@ function parseYmd(ymd) {
   return Date.UTC(y, m - 1, d);
 }
 
-const BLOCK_DAYS = 60, BLOCK_DAYS_PHONE = 14;
 const BLOCK_STOPS = [[20,[13,43,87]],[32,[42,95,158]],[42.2,[127,169,209]],[50,[230,226,214]],[59,[239,184,119]],[69.2,[208,97,58]],[80,[160,31,31]]];
 function blockColor(v) {
   const t = Math.max(20, Math.min(80, v));
@@ -411,10 +548,26 @@ function chicagoQuarter(iso) { return Math.floor(chicagoHour(iso) / 6); }
 const fmtBlockDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const fmtBlockMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' });
 function blockDayLabel(key) { return fmtBlockDay.format(new Date(key + 'T12:00:00Z')); }
-function blockKeys(endKey, n) {
-  const end = Date.parse(endKey + 'T12:00:00Z'), out = [];
-  for (let k = n - 1; k >= 0; k--) out.push(new Date(end - k * 86400000).toISOString().slice(0, 10));
+function blockKeys(endKey) {
+  const start = startDayKey();
+  const end = Date.parse(endKey + 'T12:00:00Z');
+  const startMs = Date.parse(start + 'T12:00:00Z');
+  if (!Number.isFinite(end) || !Number.isFinite(startMs) || end < startMs) return [];
+  const out = [];
+  for (let t = startMs; t <= end; t += 86400000) out.push(new Date(t).toISOString().slice(0, 10));
   return out;
+}
+function edgeProbeIndex(rects, edgeX) {
+  if (!rects.length) return -1;
+  let nearest = 0, nearestDist = Infinity;
+  for (let i = 0; i < rects.length; i++) {
+    const rect = rects[i];
+    if (!(rect.right > rect.left)) continue;
+    if (rect.left <= edgeX && rect.right >= edgeX) return i;
+    const dist = rect.right < edgeX ? edgeX - rect.right : rect.left - edgeX;
+    if (dist < nearestDist) { nearestDist = dist; nearest = i; }
+  }
+  return nearest;
 }
 function blockGrid(site, kind) {
   const water = kind === 'water';
@@ -433,9 +586,9 @@ function blockGrid(site, kind) {
   const byDate = new Map(days.map(d => [d.date, d]));
   const todayKey = fmtDayKey.format(new Date());
   const lastKey = days[days.length - 1].date > todayKey ? days[days.length - 1].date : todayKey;
-  const keys = blockKeys(lastKey, BLOCK_DAYS).filter(k => k >= startDayKey());
+  const keys = blockKeys(lastKey);
+  if (!keys.length) return '';
   const ageOf = j => Math.round((parseYmd(lastKey) - parseYmd(keys[j])) / 86400000);
-  const old = j => ageOf(j) >= BLOCK_DAYS_PHONE ? ' o' : '';
   const newest = byDate.get(lastKey);
   const read = {};
   const quarterNow = water ? chicagoQuarter(new Date().toISOString()) : 0;
@@ -470,62 +623,81 @@ function blockGrid(site, kind) {
       });
     });
   }
-  const readId = blockReads.length;
-  blockReads.push({ today: lastKey, n: depths.length, days: read, fmt, quarters: water, latestKey: water ? todayKey + '|' + quarterNow : null });
   const rainAt = {};
   if (water) rainBlocks(((site.water_series || {}).points) || []).forEach(id => {
     const parts = id.split('|');
     (rainAt[parts[0]] = rainAt[parts[0]] || []).push(parts[1]);
   });
-  let cells = `<div class="bd"></div>${keys.map((k, j) => {
-    const drops = (rainAt[k] || []).map(q => RAIN_DROP.replace('class="drop"', `class="drop q${q}"`)).join('');
-    const cls = [ageOf(j) === 0 ? 'btl' : '', old(j).trim(), drops ? 'rd' : ''].filter(Boolean).join(' ');
+  const pinRows = depths.map((depth, i) => {
+    const latestPct = water ? ((site.latest || []).find(r => r.depth_in === depth) || {}).water_pct : null;
+    const nv = water ? latestPct : (newest && (newest[key] || [])[i]);
+    return {
+      latest: fmt(nv),
+      cells: keys.map(k => {
+        if (water) {
+          return [0, 1, 2, 3].map(q => fmt((read[k + '|' + q] || [])[i]));
+        }
+        const d = byDate.get(k);
+        return [fmt(d && (d[key] || [])[i])];
+      }),
+    };
+  });
+  const readId = blockReads.length;
+  blockReads.push({
+    quarters: water,
+    headers: keys.map(k => blockDayLabel(k)),
+    rows: pinRows,
+  });
+  let cells = `<div class="soil-bd"></div>${keys.map((k, j) => {
+    const drops = (rainAt[k] || []).map(q => RAIN_DROP.replace('class="soil-drop"', `class="soil-drop soil-q${q}"`)).join('');
+    const cls = [ageOf(j) === 0 ? 'soil-btl' : '', drops ? 'soil-rd' : ''].filter(Boolean).join(' ');
     return `<div class="${cls}">${drops}${ageOf(j) === 0 ? '<span>Today</span>' : ''}</div>`;
-  }).join('')}<div class="bh">${esc(blockDayLabel(lastKey))}</div>`;
+  }).join('')}`;
   depths.forEach((depth, i) => {
-    cells += `<div class="bd">${inchLabel(depth)}</div>`;
+    cells += `<div class="soil-row" style="display:contents"><div class="soil-bd">${inchLabel(depth)}</div>`;
     keys.forEach((k, j) => {
       if (water) {
-        cells += `<div class="bc bq${old(j)}">`;
+        cells += `<div class="soil-bc soil-bq${i === 0 ? ' soil-snap' : ''}">`;
         for (let q = 0; q < 4; q++) {
           const id = k + '|' + q;
           const v = (read[id] || [])[i];
           const style = isNum(v) ? ` style="background:${waterColor(v)}"` : '';
           const isNow = k === todayKey && q === quarterNow;
-          const now = isNow ? ' bt' : '';
-          const mark = i === 0 && isNow ? ' b0' : '';
-          const row0 = i === 0 ? ' d0' : '';
-          cells += `<span class="qq${now}${mark}${row0}" data-d="${id}"${style}></span>`;
+          cells += `<span class="soil-qq${isNow ? ' is-today' : ''}"${style}></span>`;
         }
         cells += '</div>';
       } else {
         const d = byDate.get(k);
         const v = d && (d[key] || [])[i];
         const style = isNum(v) ? ` style="background:${colorOf(v)}"` : '';
-        const now = ageOf(j) === 0 ? ' bt' : '';
-        const mark = i === 0 && ageOf(j) === 0 ? ' b0' : '';
-        const row0 = i === 0 ? ' d0' : '';
-        cells += `<div class="bc${old(j)}${now}${mark}${row0}" data-d="${k}"${style}></div>`;
+        const now = ageOf(j) === 0 ? ' is-today' : '';
+        cells += `<div class="soil-bc${i === 0 ? ' soil-snap' : ''}${now}"${style}></div>`;
       }
     });
-    const latestPct = water ? ((site.latest || []).find(r => r.depth_in === depth) || {}).water_pct : null;
-    const nv = water ? latestPct : (newest && (newest[key] || [])[i]);
-    cells += `<div class="bv now">${fmt(nv)}</div>`;
+    cells += '</div>';
   });
-  cells += `<div class="bd"></div>${keys.map((k, j) => {
+  cells += `<div class="soil-bd"></div>${keys.map((k, j) => {
     const a = ageOf(j);
     const day = +k.slice(8, 10);
     const mon = fmtBlockMonth.format(new Date(k + 'T12:00:00Z'));
-    if (a === 0) return `<div class="bx bxt"><i></i><span>${day}<b>${esc(mon)}</b></span></div>`;
-    if (a >= 2 && (day === 1 || (day % 5 === 0 && day <= 25))) return `<div class="bx${old(j)}"><i></i><span>${day}${day === 1 ? `<b>${esc(mon)}</b>` : ''}</span></div>`;
-    return `<div class="bx${old(j)}"></div>`;
-  }).join('')}<div></div>`;
+    if (a === 0) return `<div class="soil-bx is-today"><i></i><span>${day}<b>${esc(mon)}</b></span></div>`;
+    if (j === 0 || (a >= 2 && (day === 1 || (day % 5 === 0 && day <= 25)))) {
+      return `<div class="soil-bx${j === 0 ? ' is-start' : ''}"><i></i><span>${day}${day === 1 || j === 0 ? `<b>${esc(mon)}</b>` : ''}</span></div>`;
+    }
+    return `<div class="soil-bx"></div>`;
+  }).join('')}`;
+  const pin = `<div class="soil-pin"><div class="soil-bh">${esc(blockDayLabel(lastKey))}</div>${pinRows.map(row => `<div class="soil-bv">${row.latest}</div>`).join('')}<div class="soil-bv"></div></div>`;
   const span = hi - lo;
   const grad = 'linear-gradient(90deg,' + stops.map(([t, c]) => `rgb(${c.join(',')}) ${((t - lo) / span * 100).toFixed(1)}%`).join(',') + ')';
   const ticks = marks.map(t => `<li style="left:${((t - lo) / span * 100).toFixed(1)}%">${t}${markUnit}</li>`).join('');
   return `
         <div class="blocks">
-          <div class="blocks-grid${water ? ' quarters' : ''}" style="--n-desk:${Math.max(1, keys.length - 1)}" data-read="${readId}" role="img" aria-label="${aria}">${cells}</div>
+          <div class="soil-frame" style="--n:${keys.length};--rows:${depths.length}" data-read="${readId}">
+            <div class="soil-scroll">
+              <div class="soil-grid${water ? ' is-quarters' : ''}" role="img" aria-label="${aria}">${cells}</div>
+            </div>
+            ${pin}
+          </div>
           <div class="blocks-key"><div class="bar" style="background:${grad}"></div><ol>${ticks}</ol></div>
         </div>`;
 }
@@ -568,71 +740,83 @@ function siteCard(site, i) {
     </section>`;
 }
 
-function dayKeyAt(cols, x) {
-  const items = [];
-  cols.forEach(el => {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) items.push({ key: el.dataset.d, r });
-  });
-  if (!items.length || x < items[0].r.left || x > items[items.length - 1].r.right) return null;
-  for (let i = 0; i < items.length; i++) {
-    const left = i > 0 ? (items[i - 1].r.right + items[i].r.left) / 2 : items[i].r.left;
-    const right = i < items.length - 1 ? (items[i].r.right + items[i + 1].r.left) / 2 : items[i].r.right;
-    if (x >= left && x <= right) return items[i].key;
-  }
-  return items[items.length - 1].key;
+let soilScrollOff = [];
+function filledPin(value) {
+  return !!value && value !== '&ndash;';
 }
-
-// Pointer over a day column: a callout lists that day's depth averages. Today's column stays put.
-function wireBlockHover() {
-  document.querySelectorAll('.blocks-grid').forEach(grid => {
-    const read = blockReads[Number(grid.dataset.read)];
-    if (!read) return;
-    const blocks = grid.closest('.blocks');
-    const cols = [...grid.querySelectorAll('.d0')];
-    const tip = document.createElement('div');
-    tip.className = 'block-tip';
-    blocks.appendChild(tip);
-    let active = null;
-    function hide() {
-      active = null;
-      tip.classList.remove('on');
-    }
-    function place(col) {
-      const host = blocks.getBoundingClientRect();
-      const colR = col.getBoundingClientRect();
-      const width = tip.offsetWidth;
-      const gap = 8;
-      let left = colR.left - host.left - width - gap;
-      const todayCell = grid.querySelector('.bt.b0');
-      const todayRead = grid.querySelector('.bv');
-      let limit = host.width - width;
-      if (todayCell) limit = Math.min(limit, todayCell.getBoundingClientRect().left - host.left - gap - width);
-      if (todayRead) limit = Math.min(limit, todayRead.getBoundingClientRect().left - host.left - gap - width);
-      if (left < 0) left = colR.right - host.left + gap;
-      if (left > limit) left = limit;
-      if (left < 0) left = 0;
-      tip.style.left = Math.round(left) + 'px';
-    }
-    function show(key) {
-      if (!key) { hide(); return; }
-      const col = cols.find(el => el.dataset.d === key && el.getBoundingClientRect().width > 0);
-      if (!col) { hide(); return; }
-      if (key !== active) {
-        active = key;
-        const avgs = read.days[key] || [];
-        const parts = read.quarters ? key.split('|') : null;
-        let html = `<div class="block-tip-d">${esc(blockDayLabel(parts ? parts[0] : key))}</div>`;
-        if (parts) html += `<div class="block-tip-r">${esc(QUARTER_LABELS[parts[1]] || '')}${key === read.latestKey ? ' · Latest' : ''}</div>`;
-        for (let i = 0; i < read.n; i++) html += `<div class="block-tip-v">${read.fmt(avgs[i])}</div>`;
-        tip.innerHTML = html;
-        tip.style.setProperty('--rh', getComputedStyle(grid).getPropertyValue('--rh'));
-        tip.classList.add('on');
+function wireSoilScroll() {
+  soilScrollOff.forEach(fn => fn());
+  soilScrollOff = [];
+  document.querySelectorAll('.soil-frame').forEach(frame => {
+    const read = blockReads[Number(frame.dataset.read)];
+    const el = frame.querySelector('.soil-scroll');
+    if (!read || !el) return;
+    let frameId = 0;
+    let shown = '';
+    const filled = (day, quarter) => read.rows.some(row => filledPin((row.cells[day] || [])[quarter]));
+    const apply = () => {
+      const first = el.querySelector('.soil-row');
+      const days = first ? [...first.querySelectorAll('.soil-bc')] : [];
+      if (!days.length) return;
+      const edgeX = el.getBoundingClientRect().right - 3;
+      const day = edgeProbeIndex(days.map(cell => {
+        const rect = cell.getBoundingClientRect();
+        return { left: rect.left, right: rect.right };
+      }), edgeX);
+      if (day < 0) return;
+      let quarter = 0;
+      let mark = days[day];
+      if (read.quarters) {
+        const quarters = [...days[day].querySelectorAll('.soil-qq')];
+        const visible = quarters
+          .map((cell, index) => ({ index, left: cell.getBoundingClientRect().left }))
+          .filter(item => item.left < edgeX + 1);
+        const pool = visible.length ? visible : quarters.map((_, index) => ({ index, left: 0 }));
+        quarter = pool[pool.length - 1] ? pool[pool.length - 1].index : 0;
+        for (let n = pool.length - 1; n >= 0; n--) {
+          if (filled(day, pool[n].index)) {
+            quarter = pool[n].index;
+            break;
+          }
+        }
+        mark = quarters[quarter] || mark;
       }
-      place(col);
-    }
-    grid.addEventListener('pointermove', e => show(dayKeyAt(cols, e.clientX)));
-    grid.addEventListener('pointerleave', hide);
+      const clipLeft = el.getBoundingClientRect().left + 32;
+      el.querySelectorAll('.soil-bx span').forEach(span => {
+        span.style.visibility = span.getBoundingClientRect().left < clipLeft - 0.5 ? 'hidden' : '';
+      });
+      const key = day + ':' + quarter;
+      if (key === shown) return;
+      shown = key;
+      const label = read.headers[day];
+      if (label) {
+        const head = frame.querySelector('.soil-bh');
+        if (head) head.textContent = label;
+      }
+      const values = frame.querySelectorAll('.soil-pin .soil-bv');
+      read.rows.forEach((row, rowIndex) => {
+        const cell = values[rowIndex];
+        const block = (row.cells[day] || [])[quarter];
+        if (cell && block) cell.innerHTML = block;
+      });
+      frame.querySelectorAll('.is-mark').forEach(node => node.classList.remove('is-mark'));
+      mark.classList.add('is-mark');
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(apply);
+    };
+    el.scrollLeft = el.scrollWidth;
+    shown = '';
+    apply();
+    frameId = requestAnimationFrame(apply);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    soilScrollOff.push(() => {
+      cancelAnimationFrame(frameId);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    });
   });
 }
 
@@ -647,7 +831,7 @@ async function loadData() {
     sitesCache = sites;
     blockReads = [];
     content.innerHTML = sites.map((site, i) => siteCard(site, i)).join('');
-    wireBlockHover();
+    wireSoilScroll();
   } catch (e) {
     sitesCache = [];
     content.innerHTML = '<div class="no-data">Coming soon</div>';
