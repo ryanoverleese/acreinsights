@@ -80,28 +80,31 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
   scrollbar-width:none;
   margin:0;
   scroll-snap-type:x mandatory;
-  scroll-padding-right:3px;
+  scroll-padding-right:6px;
 }
 .soil-scroll::-webkit-scrollbar { display:none; }
 .soil-grid {
+  --lead:0px;
+  --tail:6px;
   display:grid;
-  grid-template-columns:32px repeat(var(--n), minmax(var(--dw), 1fr));
+  grid-template-columns:32px var(--lead) repeat(var(--n), minmax(var(--dw), 1fr));
   grid-auto-rows:var(--rh);
   gap:3px;
-  width:max(100%, calc(32px + var(--n) * var(--dw) + var(--n) * 3px + 3px));
-  padding-top:22px;
-  padding-right:3px;
+  width:max(100%, calc(32px + var(--lead) + var(--n) * var(--dw) + (var(--n) + 1) * 3px + var(--tail)));
+  padding-top:24px;
+  padding-right:var(--tail);
   padding-bottom:30px;
   align-items:stretch;
   font-family:inherit;
 }
+.soil-lead { min-width:0; pointer-events:none; }
 .soil-pin {
   flex:0 0 52px;
   display:grid;
   grid-auto-rows:var(--rh);
   gap:3px;
   box-sizing:border-box;
-  padding:22px 0 30px 8px;
+  padding:24px 0 30px 8px;
   background:#fff;
   font-family:inherit;
 }
@@ -144,14 +147,15 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .soil-bc.is-mark::after {
   content:"";
   position:absolute;
-  left:-2px;
-  right:-2px;
-  top:-4px;
-  height:calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
+  left:-3px;
+  right:-3px;
+  top:-5px;
+  height:calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 10px);
   border:1.5px solid #222;
   border-radius:2px;
   pointer-events:none;
-  z-index:2;
+  z-index:3;
+  box-sizing:border-box;
 }
 .soil-btl, .soil-rd { position:relative; overflow:visible; }
 .soil-btl span {
@@ -189,14 +193,15 @@ p.chart-label { font-size:16px; color:var(--black); line-height:1.2; margin:0; f
 .soil-qq.is-mark::after {
   content:"";
   position:absolute;
-  left:-2px;
-  right:-2px;
-  top:-4px;
-  height:calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 8px);
+  left:-3px;
+  right:-3px;
+  top:-5px;
+  height:calc(var(--rows) * var(--rh) + (var(--rows) - 1) * 3px + 10px);
   border:1.5px solid #222;
   border-radius:2px;
   pointer-events:none;
-  z-index:2;
+  z-index:3;
+  box-sizing:border-box;
 }
 .soil-bx {
   position:relative;
@@ -648,13 +653,13 @@ function blockGrid(site, kind) {
     headers: keys.map(k => blockDayLabel(k)),
     rows: pinRows,
   });
-  let cells = `<div class="soil-bd"></div>${keys.map((k, j) => {
+  let cells = `<div class="soil-bd"></div><div class="soil-lead" aria-hidden="true"></div>${keys.map((k, j) => {
     const drops = (rainAt[k] || []).map(q => RAIN_DROP.replace('class="soil-drop"', `class="soil-drop soil-q${q}"`)).join('');
     const cls = [ageOf(j) === 0 ? 'soil-btl' : '', drops ? 'soil-rd' : ''].filter(Boolean).join(' ');
     return `<div class="${cls}">${drops}${ageOf(j) === 0 ? '<span>Today</span>' : ''}</div>`;
   }).join('')}`;
   depths.forEach((depth, i) => {
-    cells += `<div class="soil-row" style="display:contents"><div class="soil-bd">${inchLabel(depth)}</div>`;
+    cells += `<div class="soil-row" style="display:contents"><div class="soil-bd">${inchLabel(depth)}</div><div class="soil-lead" aria-hidden="true"></div>`;
     keys.forEach((k, j) => {
       if (water) {
         cells += `<div class="soil-bc soil-bq${i === 0 ? ' soil-snap' : ''}">`;
@@ -676,7 +681,7 @@ function blockGrid(site, kind) {
     });
     cells += '</div>';
   });
-  cells += `<div class="soil-bd"></div>${keys.map((k, j) => {
+  cells += `<div class="soil-bd"></div><div class="soil-lead" aria-hidden="true"></div>${keys.map((k, j) => {
     const a = ageOf(j);
     const day = +k.slice(8, 10);
     const mon = fmtBlockMonth.format(new Date(k + 'T12:00:00Z'));
@@ -741,8 +746,19 @@ function siteCard(site, i) {
 }
 
 let soilScrollOff = [];
+const SOIL_TAIL = 6;
 function filledPin(value) {
   return !!value && value !== '&ndash;';
+}
+function syncSoilLead(el) {
+  const grid = el.querySelector('.soil-grid');
+  const first = el.querySelector('.soil-row .soil-bc');
+  if (!grid || !first) return 0;
+  grid.style.setProperty('--lead', '0px');
+  const dayW = first.getBoundingClientRect().width;
+  const lead = Math.max(0, Math.ceil(el.clientWidth - first.offsetLeft - dayW - SOIL_TAIL));
+  grid.style.setProperty('--lead', lead + 'px');
+  return lead;
 }
 function wireSoilScroll() {
   soilScrollOff.forEach(fn => fn());
@@ -758,7 +774,7 @@ function wireSoilScroll() {
       const first = el.querySelector('.soil-row');
       const days = first ? [...first.querySelectorAll('.soil-bc')] : [];
       if (!days.length) return;
-      const edgeX = el.getBoundingClientRect().right - 3;
+      const edgeX = el.getBoundingClientRect().right - SOIL_TAIL;
       const day = edgeProbeIndex(days.map(cell => {
         const rect = cell.getBoundingClientRect();
         return { left: rect.left, right: rect.right };
@@ -806,16 +822,29 @@ function wireSoilScroll() {
       cancelAnimationFrame(frameId);
       frameId = requestAnimationFrame(apply);
     };
-    el.scrollLeft = el.scrollWidth;
-    shown = '';
-    apply();
-    frameId = requestAnimationFrame(apply);
+    const stickToToday = () => {
+      syncSoilLead(el);
+      el.scrollLeft = el.scrollWidth;
+      shown = '';
+      apply();
+    };
+    const onResize = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const atEnd = el.scrollLeft >= max - 2;
+      const keep = el.scrollLeft;
+      syncSoilLead(el);
+      el.scrollLeft = atEnd ? el.scrollWidth : Math.min(keep, el.scrollWidth - el.clientWidth);
+      shown = '';
+      apply();
+    };
+    stickToToday();
+    frameId = requestAnimationFrame(stickToToday);
     el.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', onResize);
     soilScrollOff.push(() => {
       cancelAnimationFrame(frameId);
       el.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
     });
   });
 }
